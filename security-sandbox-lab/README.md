@@ -25,7 +25,8 @@ node security-sandbox-lab/sandbox.js buffer     # Test 5: 150KB body parser ceil
 node security-sandbox-lab/sandbox.js bottleneck # Test 6: Concurrency bottleneck profiling
 node security-sandbox-lab/sandbox.js dom        # Test 7: DOM manipulation & React/CSP audit
 node security-sandbox-lab/sandbox.js db         # Test 8: Database theft & AES-256-GCM AEAD cracking
-node security-sandbox-lab/sandbox.js all        # Run all 8 audits in sequence
+node security-sandbox-lab/sandbox.js hostedscan # Test 9: HostedScan & OWASP ZAP Security Headers Suite
+node security-sandbox-lab/sandbox.js all        # Run all audits in sequence
 ```
 
 ---
@@ -119,4 +120,10 @@ DOM-based vulnerabilities occur on the client-side when untrusted data is writte
 | **6** | **System Bottleneck** | `/api/properties` | Architecture / Event Loop Lag | Compound Indexes + MaxPoolSize 10 + Pagination Clamp | **High Throughput / Low Latency** |
 | **7** | **DOM Manipulation** | Client UI / React DOM | CWE-79 (Client-Side DOM XSS) | React `createTextNode` + Helmet Security Headers | **Text Escaping + CSP nosniff** |
 | **8** | **Database Theft & Cracking** | `stolen_dump.json` | CWE-311 / CWE-312 (Data at Rest) | AES-256-GCM Envelope Encryption + KMS Vault Separation | **AEAD Tag Mismatch Crash** |
+| **9** | **Clickjacking & Framing** | Frontend / `vercel.json` | CWE-1021 (UI Redress Attack) | `X-Frame-Options: DENY` & CSP `frame-ancestors 'none'` | **Browser Blocks Framing** |
+| **10**| **Content Security Policy** | Frontend / `vercel.json` | CWE-79 / CWE-352 (XSS & Injection) | Strict `Content-Security-Policy` with `script-src 'self'` | **Unauthorized Script Dropped** |
+| **11**| **Subresource Integrity (SRI)** | `client/index.html` | CWE-353 (Missing Integrity Check) | Cryptographic SHA-256 Digest Verification on external CDN assets | **Digest Match / Tamper Drop** |
+| **12**| **Cross-Domain CORS Config** | Frontend / `vercel.json` | CWE-942 (Overly Permissive CORS) | Scoped `Access-Control-Allow-Origin: https://roomnest.vercel.app` | **SOP Enforced (No Wildcard *)** |
+| **13**| **MIME-Type Sniffing** | Frontend / `vercel.json` | CWE-434 / CWE-79 (MIME Confusion) | `X-Content-Type-Options: nosniff` | **Blocks Executing Scripts in Images** |
+| **14**| **SSL Stripping / HSTS** | Frontend / `vercel.json` | CWE-319 (Cleartext Transmission) | `Strict-Transport-Security: max-age=63072000; preload` | **307 Internal Redirect to HTTPS** |
 
