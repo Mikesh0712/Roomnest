@@ -22,6 +22,12 @@ Welcome to the centralized cybersecurity documentation, audit reports, threat mi
 4. **[interview_questions_50.txt](interview_questions_50.txt)** & **[interview_answers_50.txt](interview_answers_50.txt)**  
    * **Topic:** 50 Full-Stack and SDE-1 / Associate Software Engineer interview questions and in-depth answers.
 
+5. **[ATTACK_EXPLANATIONS_FOR_TEACHER.txt](ATTACK_EXPLANATIONS_FOR_TEACHER.txt)**  
+   * **Topic:** Plain-language (non-code) viva & presentation guide covering all 14 attacks, real-world analogies, how RoomNest mitigates them, and 2-line spoken answers.
+
+6. **[SANDBOX_AND_INTRANET_LAB_GUIDE.md](SANDBOX_AND_INTRANET_LAB_GUIDE.md)**  
+   * **Topic:** Complete guide to running the isolated `security-sandbox-lab/` CLI, offline HTML GUI, and Multi-PC Intranet Ethernet LAN live attack demo, plus deep-dive viva scripts on System Bottlenecks & DOM Manipulation.
+
 ---
 
 ## ⚡ Quick Test Commands (Run from `server` folder):
@@ -55,9 +61,10 @@ node legitimate_reader.js
 
 ---
 
-## 🔒 Private Local Security Sandbox (GUI & Terminal)
+## 🔒 Private Local Security Sandbox (GUI, Terminal & Intranet)
 
-Detailed in [`security-sandbox-lab/README.md`](../security-sandbox-lab/README.md):
+Detailed in [`SANDBOX_AND_INTRANET_LAB_GUIDE.md`](SANDBOX_AND_INTRANET_LAB_GUIDE.md) (executables live separately in [`security-sandbox-lab/`](../security-sandbox-lab/)):
 - **Terminal CLI:** `node security-sandbox-lab/sandbox.js` (Interactive prompt with colorized audit logs).
 - **Offline HTML GUI:** Double-click `security-sandbox-lab/local-ui.html` to run attacks and bottleneck analysis in your local browser without deploying internal tools to the public website.
+- **Intranet Multi-PC Launcher:** Run `npm --prefix server run intranet` (`security-sandbox-lab/start-intranet.js`) to expose the API, React app, and Attack Lab Dashboard over Ethernet/LAN.
 

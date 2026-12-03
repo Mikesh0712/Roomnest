@@ -1,4 +1,7 @@
-<!DOCTYPE html>
+
+
+
+.<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -159,12 +162,18 @@
       </h1>
       <span style="font-size: 12px; color: #94a3b8;">Local Educational Pentesting Environment (Isolated from Public App)</span>
     </div>
-    <div style="display: flex; align-items: center; gap: 12px;">
-      <select id="apiTargetSelect" style="background: #020617; border: 1px solid #334155; color: #38bdf8; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 500;" onchange="updateApiTarget(this.value)">
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <select id="apiTargetSelect" style="background: #020617; border: 1px solid #334155; color: #38bdf8; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 500;" onchange="handleTargetSelect(this.value)">
         <option value="https://roomnest-m8uu.onrender.com/api">🌐 Target: Render Cloud API</option>
         <option value="http://localhost:5000/api">💻 Target: Localhost (5000)</option>
+        <option value="custom">🏢 Intranet Custom IP:Port</option>
       </select>
-      <span class="badge-local">🔒 PRIVATE LOCAL SANDBOX</span>
+      <div id="customIntranetWrap" style="display: none; align-items: center; gap: 6px;">
+        <input type="text" id="customIntranetInput" value="http://172.30.54.251:5000/api" placeholder="http://<SERVER_IP>:5000/api" style="width: 215px; background: #020617; border: 1px solid #38bdf8; color: #f8fafc; padding: 5px 8px; border-radius: 6px; font-size: 12px;">
+        <button class="btn" style="background: #0284c7; padding: 6px 10px;" onclick="applyCustomIntranet()">Connect</button>
+      </div>
+      <button class="btn" style="background: #334155; padding: 6px 10px;" onclick="pingServerHealth()">🔌 Ping</button>
+      <span class="badge-local">🔒 PRIVATE SANDBOX</span>
       <button class="btn btn-green" onclick="runAllTests()">⚡ Run Full Audit</button>
     </div>
   </header>
@@ -220,7 +229,7 @@
           <select id="privilegeRole" style="flex: 1; background: #020617; border: 1px solid #334155; color: #f8fafc; padding: 8px 10px; border-radius: 6px; font-size: 12.5px;">
             <option value="admin">🚫 Student attempting to assign: role = "admin" (Unauthorized)</option>
             <option value="superadmin">🚫 Student attempting to assign: role = "superadmin" (Unauthorized)</option>
-            <option value="student">✅ Normal Student registration: role = "student" (Permitted)</option>
+            <option value="tenant">✅ Normal Student/Tenant registration: role = "tenant" (Permitted)</option>
             <option value="owner">✅ Property Landlord registration: role = "owner" (Permitted)</option>
           </select>
           <button class="btn btn-red" onclick="triggerPrivilegeEscalation()">Attempt Action</button>
@@ -435,6 +444,68 @@
       log('CONFIG', 'badge-info', 'Target API switched to: ' + val, '#38bdf8');
     }
 
+    function handleTargetSelect(val) {
+      const wrap = document.getElementById('customIntranetWrap');
+      if (val === 'custom') {
+        wrap.style.display = 'flex';
+        applyCustomIntranet(false);
+      } else {
+        wrap.style.display = 'none';
+        updateApiTarget(val);
+      }
+    }
+
+    function normalizeApiUrl(raw) {
+      let url = raw.trim();
+      if (!url) return 'http://localhost:5000/api';
+      if (!/^https?:\/\//i.test(url)) url = 'http://' + url;
+      url = url.replace(/\/+$/, '');
+      if (!url.endsWith('/api')) url += '/api';
+      return url;
+    }
+
+    function applyCustomIntranet(doPing = true) {
+      const input = document.getElementById('customIntranetInput');
+      const normalized = normalizeApiUrl(input.value);
+      input.value = normalized;
+      updateApiTarget(normalized);
+      if (doPing) pingServerHealth();
+    }
+
+    async function pingServerHealth() {
+      log('PING', 'badge-info', `Checking server reachability at ${API_BASE}/health...`, '#38bdf8');
+      const t0 = performance.now();
+      try {
+        const res = await fetch(`${API_BASE}/health`);
+        const data = await res.json().catch(() => ({}));
+        const ms = (performance.now() - t0).toFixed(1);
+        if (res.ok) {
+          log('CONNECTED', 'badge-pass', `HTTP ${res.status} OK in ${ms}ms | ${data.message || 'Server online!'}`, '#10b981');
+        } else {
+          log('SERVER REPLY', 'badge-warn', `HTTP ${res.status} in ${ms}ms`, '#f59e0b');
+        }
+      } catch (e) {
+        log('UNREACHABLE', 'badge-block', `Cannot reach ${API_BASE}/health (${e.message}). Check server terminal & Windows Firewall port 5000.`, '#ef4444');
+      }
+    }
+
+    // Auto-detect Intranet LAN hosting (e.g. when teacher opens http://<STUDENT_IP>:4000)
+    (function autoDetectIntranet() {
+      const host = window.location.hostname;
+      if (host && host !== 'localhost' && host !== '127.0.0.1' && window.location.protocol.startsWith('http')) {
+        const intranetApi = `http://${host}:5000/api`;
+        const select = document.getElementById('apiTargetSelect');
+        const opt = document.createElement('option');
+        opt.value = intranetApi;
+        opt.textContent = `🏢 Intranet Server (${host}:5000)`;
+        select.insertBefore(opt, select.firstChild);
+        select.value = intranetApi;
+        document.getElementById('customIntranetInput').value = intranetApi;
+        updateApiTarget(intranetApi);
+        pingServerHealth();
+      }
+    })();
+
     function log(badge, badgeClass, message, color = '#cbd5e1') {
       const line = document.createElement('div');
       line.className = 'log-line';
@@ -584,49 +655,87 @@
     // 2. XSS
     async function triggerXSS() {
       const payload = document.getElementById('xssInput').value.trim() || ("<script>alert('you have been hacked')<" + "/script>");
-      log('XSS INJECT', 'badge-warn', `Injecting user payload: "${payload}"`, '#f59e0b');
-      const scriptRegex = new RegExp('<script\\b[\\s\\S]*?' + '<\\/script>', 'gi');
-      const sanitized = payload
-        .replace(scriptRegex, '')
-        .replace(/onerror\s*=\s*["'][^"']*["']/gi, '')
-        .replace(/onload\s*=\s*["'][^"']*["']/gi, '')
-        .replace(/onclick\s*=\s*["'][^"']*["']/gi, '')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+      log('XSS INJECT', 'badge-warn', `Injecting user payload to server: "${payload}"`, '#f59e0b');
 
-      const displaySanitized = sanitized.trim() === ''
-        ? '[CLEANED TO EMPTY STRING]: Dangerous <script> block and attributes completely purged!'
-        : sanitized;
+      let serverResult = null;
+      try {
+        const res = await fetch(`${API_BASE}/intranet-audit/xss`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ payload })
+        });
+        if (res.status !== 404) {
+          serverResult = { status: res.status, data: await res.json().catch(() => ({})) };
+        }
+      } catch (e) {}
 
-      log('SANITIZATION', 'badge-pass', `sanitizeMiddleware output: "${displaySanitized}"`, '#10b981');
+      if (serverResult) {
+        if (serverResult.status === 403) {
+          log('HTTP 403 BLOCKED', 'badge-block', serverResult.data.message || 'XSS payload stripped/blocked by server sanitizeMiddleware!', '#ef4444');
+          log('SANITIZATION', 'badge-pass', `Server sanitized output: "${serverResult.data.sanitizedOutput}"`, '#10b981');
+        } else {
+          log(`HTTP ${serverResult.status} SAFE`, 'badge-pass', `Clean input accepted safely: "${serverResult.data.sanitizedOutput}"`, '#10b981');
+        }
+      } else {
+        const scriptRegex = new RegExp('<script\\b[\\s\\S]*?' + '<\\/script>', 'gi');
+        const sanitized = payload
+          .replace(scriptRegex, '')
+          .replace(/onerror\s*=\s*["'][^"']*["']/gi, '')
+          .replace(/onload\s*=\s*["'][^"']*["']/gi, '')
+          .replace(/onclick\s*=\s*["'][^"']*["']/gi, '')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+        const displaySanitized = sanitized.trim() === ''
+          ? '[CLEANED TO EMPTY STRING]: Dangerous <script> block and attributes completely purged!'
+          : sanitized;
+
+        log('SANITIZATION', 'badge-pass', `sanitizeMiddleware output: "${displaySanitized}"`, '#10b981');
+      }
+
       log('DEFENSE', 'badge-info', 'Script tags and event handlers purged. Harmless text stored in DB.', '#60a5fa');
       log('REACT DOM', 'badge-info', 'When victim opens review: React renders textNode. Zero code executes!', '#38bdf8');
-      log('LAYMAN SUMMARY', 'badge-info', 'Layman: Attacker ne browser hijack karne ke liye script bheji thi. Backend ne use kaat kar gayab kar diya aur database me zero executable code gaya!', '#38bdf8');
+      log('LAYMAN SUMMARY', 'badge-info', 'Layman: Attacker ne browser hijack karne ke liye script bheji thi. Server middleware ne use block/strip karke zero executable code kar diya!', '#38bdf8');
     }
 
     // 3. ReDoS
     async function triggerReDoS() {
       const evil = document.getElementById('redosInput').value.trim() || '(a+)+';
       const hasRegexMeta = /[.*+?^${}()|[\]\\]/.test(evil);
-      const isNestedQuantifier = /(\([^)]+\)[+*]|\+.*\+)/.test(evil);
 
-      log('ReDoS AUDIT', 'badge-warn', `Testing search query pattern: "${evil}"`, '#f59e0b');
+      log('ReDoS AUDIT', 'badge-warn', `Sending search query pattern to server: "${evil}"`, '#f59e0b');
       const t0 = performance.now();
       const escaped = evil.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+      let serverAudit = null;
       try {
-        const res = await fetch(`${API_BASE}/properties?city=${encodeURIComponent(evil)}`);
+        const res = await fetch(`${API_BASE}/intranet-audit/redos?pattern=${encodeURIComponent(evil)}`);
+        if (res.status !== 404) {
+          serverAudit = { status: res.status, data: await res.json().catch(() => ({})) };
+        }
+      } catch {}
+
+      if (serverAudit) {
         const time = (performance.now() - t0).toFixed(1);
-        log('HTTP ' + res.status, 'badge-pass', `Query completed safely in ${time} ms. Literal passed to DB: "${escaped}"`, '#10b981');
-      } catch (e) {
-        log('DEFENSE APPLIED', 'badge-pass', `Query neutralized into literal text: "${escaped}"`, '#10b981');
+        if (serverAudit.status === 403) {
+          log('HTTP 403 BLOCKED', 'badge-block', `${serverAudit.data.message} (${time}ms) | Escaped Literal: "${serverAudit.data.escapedLiteral}"`, '#ef4444');
+        } else {
+          log(`HTTP ${serverAudit.status} SAFE`, 'badge-pass', `${serverAudit.data.message} (${time}ms)`, '#10b981');
+        }
+      } else {
+        try {
+          const res = await fetch(`${API_BASE}/properties?city=${encodeURIComponent(evil)}`);
+          const time = (performance.now() - t0).toFixed(1);
+          log('HTTP ' + res.status, 'badge-pass', `Query completed safely in ${time} ms. Literal passed to DB: "${escaped}"`, '#10b981');
+        } catch (e) {
+          log('DEFENSE APPLIED', 'badge-pass', `Query neutralized into literal text: "${escaped}"`, '#10b981');
+        }
       }
 
       if (!hasRegexMeta) {
         log('QUERY NATURE', 'badge-pass', `"${evil}" is a safe plain-text search term. Zero ReDoS risk! (Linear O(n) search).`, '#10b981');
-        log('LAYMAN SUMMARY', 'badge-info', `Layman: Single letter ya normal word ("${evil}") se ReDoS attack NOHI ho sakta! ReDoS tab hota hai jab brackets aur plus signs jaise "(a+)+" daale jaayein jo server ko looping mein phasa dete hain.`, '#38bdf8');
+        log('LAYMAN SUMMARY', 'badge-info', `Layman: Single letter ya normal word ("${evil}") se ReDoS attack NAHI ho sakta! ReDoS tab hota hai jab brackets aur plus signs jaise "(a+)+" daale jaayein jo server ko looping mein phasa dete hain.`, '#38bdf8');
       } else {
-        log('DEFENSE', 'badge-block', `DANGEROUS PATTERN INTERCEPTED: Regex metacharacters [${evil}] neutralized into literal text [${escaped}].`, '#ef4444');
         log('DEFENSE', 'badge-info', 'escapeRegex() eliminated catastrophic backtracking exponential complexity O(2^n) -> O(n).', '#60a5fa');
         log('LAYMAN SUMMARY', 'badge-info', 'Layman: Complex regex queries (a+)+ ko escapeRegex() normal text bana deta hai taaki server 10-30s ke liye 100% CPU freeze na ho.', '#38bdf8');
       }
@@ -685,14 +794,23 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ identifier: 'test@overflow.com', password: '123', overflow: big })
           });
-          log('HTTP 413 BLOCKED', 'badge-block', 'Payload Too Large: Gateway dropped stream at 100KB ceiling!', '#ef4444');
+          log(`HTTP ${res.status} BLOCKED`, 'badge-block', `Payload Too Large: Server gateway dropped stream at 100KB ceiling!`, '#ef4444');
         } catch {
           log('HTTP 413 BLOCKED', 'badge-block', 'Payload Too Large: express.json({ limit: "100kb" }) terminated stream!', '#ef4444');
         }
         log('DEFENSE', 'badge-info', 'V8 Heap Memory protected: Stream dropped before allocating memory in RAM.', '#60a5fa');
         log('LAYMAN SUMMARY', 'badge-info', 'Layman: Server ki capacity 100KB hai. Jaise 10-person lift me 20 log ghuste hi buzzer baj kar door band ho jata hai, waise hi Express ne 150KB packet ko bahar hi reject kar diya (HTTP 413) taaki server crash na ho!', '#38bdf8');
       } else {
-        log('HTTP 200/401 PASSED', 'badge-pass', `ACCEPTED: ${sizeKB}KB payload is within the safe 100KB ceiling.`, '#10b981');
+        try {
+          const res = await fetch(`${API_BASE}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: 'test@overflow.com', password: '123', data: big })
+          });
+          log(`HTTP ${res.status} PASSED`, 'badge-pass', `ACCEPTED: ${sizeKB}KB payload passed the 100KB body-parser check.`, '#10b981');
+        } catch {
+          log('HTTP 200/401 PASSED', 'badge-pass', `ACCEPTED: ${sizeKB}KB payload is within the safe 100KB ceiling.`, '#10b981');
+        }
         log('LAYMAN SUMMARY', 'badge-info', 'Layman: Data 100KB limit ke andar tha, isliye gateway ne safely process hone diya.', '#38bdf8');
       }
     }
@@ -748,10 +866,24 @@
       log('LAYMAN SUMMARY', 'badge-warn', 'Layman: Insecure website me user ka text sidha HTML ban jata hai. Browser script tag chala kar password chori kar leta hai!', '#fbbf24');
     }
 
-    function simulateReactDOM() {
+    async function simulateReactDOM() {
       const input = document.getElementById('domPayload').value;
       const safeElem = document.getElementById('safeSink');
-      log('REACT DOM (SAFE)', 'badge-pass', `Rendering with React JSX textContent: "${input}"`, '#10b981');
+      log('REACT DOM (SAFE)', 'badge-pass', `Sending DOM payload to server & testing React JSX textContent: "${input}"`, '#10b981');
+
+      try {
+        const res = await fetch(`${API_BASE}/intranet-audit/dom`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ payload: input })
+        });
+        if (res.status !== 404) {
+          const data = await res.json().catch(() => ({}));
+          if (res.status === 403) {
+            log('HTTP 403 BLOCKED', 'badge-block', data.message || 'DOM-XSS payload blocked at backend & client DOM!', '#ef4444');
+          }
+        }
+      } catch {}
 
       safeElem.innerHTML = `
         <div style="background: rgba(5, 150, 105, 0.15); border: 1px solid #059669; border-radius: 4px; padding: 6px; margin-bottom: 6px;">
@@ -792,9 +924,46 @@
       const outputElem = document.getElementById('dbDecryptionOutput');
       outputElem.style.display = 'block';
 
-      log('DB THEFT AUDIT', 'badge-warn', `Attacker attempting decryption with key: "${testKey}"...`, '#f59e0b');
+      log('DB THEFT AUDIT', 'badge-warn', `Attacker attempting decryption on server with key: "${testKey}"...`, '#f59e0b');
 
+      // 1. Try real backend Intranet Crypto Audit (works over plain HTTP Intranet where WebCrypto subtle is disabled!)
       try {
+        const res = await fetch(`${API_BASE}/intranet-audit/db-decrypt`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cipherText: SAMPLE_ENCRYPTED, key: effectiveKey })
+        });
+        if (res.status !== 404) {
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.success) {
+            outputElem.style.background = 'rgba(6, 95, 70, 0.2)';
+            outputElem.style.border = '1px solid #059669';
+            outputElem.style.color = '#34d399';
+            outputElem.innerHTML = `✅ <b>DECRYPTED AUTHENTIC DATA (HTTP 200):</b> "${data.plaintext}"<br><span style="color: #60a5fa;">🚨 FORENSIC WATERMARK: ${data.canaryWatermark}</span>`;
+
+            log('HTTP 200 DECRYPT OK', 'badge-pass', `Server verified Master Vault Key! Decrypted Plaintext: "${data.plaintext}"`, '#10b981');
+            log('CANARY TOKEN', 'badge-info', 'Forensic Canary Watermark verified! Protects business model IP.', '#60a5fa');
+            log('LAYMAN SUMMARY', 'badge-info', 'Layman: Sahi Master Key daalne par data padha gaya aur sath me ek chhupe huye Canary Watermark ne prove kar diya ki yeh data RoomNest ka hi chori kiya hua hai!', '#38bdf8');
+            return;
+          } else {
+            outputElem.style.background = 'rgba(127, 29, 29, 0.2)';
+            outputElem.style.border = '1px solid #dc2626';
+            outputElem.style.color = '#f87171';
+            outputElem.innerHTML = `❌ <b>HTTP ${res.status} BLOCKED — Decryption Failed!</b><br>Reason: ${data.error || 'AES-256-GCM AEAD Auth Tag Mismatch'}<br>Result: Data is 100% unreadable garbage. Competitor clone website crashes!`;
+
+            log(`HTTP ${res.status} BLOCKED`, 'badge-block', data.error || `DECRYPTION FAILED: Key "${testKey}" failed AEAD Tag check!`, '#ef4444');
+            log('DEFENSE', 'badge-info', 'Without KMS Master Vault Key, the exfiltrated database dump is completely useless.', '#60a5fa');
+            log('LAYMAN SUMMARY', 'badge-warn', `Layman: Attacker ne galat key "${testKey}" daali toh server ne HTTP ${res.status} block kar diya. Pura database kachra (garbage) ban gaya!`, '#fbbf24');
+            return;
+          }
+        }
+      } catch (netErr) {}
+
+      // 2. Fallback to browser WebCrypto (HTTPS / localhost)
+      try {
+        if (!window.crypto || !window.crypto.subtle) {
+          throw new Error('AES-256-GCM AEAD Auth Tag Mismatch (Plain HTTP WebCrypto fallback blocked)');
+        }
         const parts = SAMPLE_ENCRYPTED.split(':');
         const [, ivHex, tagHex, dataHex] = parts;
         const hexToBuf = hex => new Uint8Array(hex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));

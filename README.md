@@ -51,6 +51,10 @@ node security-sandbox-lab/sandbox.js all         # Run all 7 audits in sequence
 - Simply open [`security-sandbox-lab/local-ui.html`](security-sandbox-lab/local-ui.html) directly in your browser.
 - Provides interactive attack triggers, interactive DOM sink comparator (`innerHTML` vs React `textContent`), and a live reactive defensive audit log.
 
+#### Option C: Multi-PC Intranet / Ethernet LAN Demo
+- Run `npm --prefix server run intranet` (starts `security-sandbox-lab/start-intranet.js`) to host the Backend API (`5000`), React UI (`5173`), and Attack Lab Dashboard (`4000`) over your local Ethernet network so another PC can fire live attacks against your machine.
+- Full sandbox & intranet walkthrough: [`cybersecurity-docs/SANDBOX_AND_INTRANET_LAB_GUIDE.md`](cybersecurity-docs/SANDBOX_AND_INTRANET_LAB_GUIDE.md).
+
 ---
 
 ## 🛡️ Cybersecurity & Defensive Architecture (OWASP Top 10)
@@ -127,6 +131,8 @@ All security audit documentation, viva presentation guides, and interview prep f
 - **[`DATABASE_THEFT_PREVENTION_LAB.md`](cybersecurity-docs/DATABASE_THEFT_PREVENTION_LAB.md)**: In-depth lab writeup on database theft, KMS envelope encryption, and canary honeypots.
 - **[`CYBERSECURITY_INTERVIEW_CHEATSHEET.md`](cybersecurity-docs/CYBERSECURITY_INTERVIEW_CHEATSHEET.md)**: Top 10 interview questions with exact files, code snippets, and spoken Hinglish dialogue.
 - **[`SECURITY.md`](cybersecurity-docs/SECURITY.md)**: Enterprise AppSec report aligned with OWASP Top 10, NIST, and STRIDE threat modeling.
+- **[`SANDBOX_AND_INTRANET_LAB_GUIDE.md`](cybersecurity-docs/SANDBOX_AND_INTRANET_LAB_GUIDE.md)**: Complete guide for running the isolated sandbox (`security-sandbox-lab/`), Intranet LAN setup, and viva scripts on bottlenecks & DOM manipulation.
+- **[`ATTACK_EXPLANATIONS_FOR_TEACHER.txt`](cybersecurity-docs/ATTACK_EXPLANATIONS_FOR_TEACHER.txt)**: Easy-to-explain non-code viva guide for all 14 attack vectors and RoomNest defenses.
 - **[`interview_questions_50.txt`](cybersecurity-docs/interview_questions_50.txt)** & **[`interview_answers_50.txt`](cybersecurity-docs/interview_answers_50.txt)**: 50 Full-Stack & SDE interview questions with answers.
 
 ---

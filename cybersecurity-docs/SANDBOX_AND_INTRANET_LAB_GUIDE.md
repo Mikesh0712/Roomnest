@@ -37,6 +37,19 @@ If you prefer a visual GUI with dark-mode panels and a live reactive terminal:
 2. Double-click or open **`local-ui.html`** in your browser (Chrome, Edge, Firefox).
 3. Click any attack or profiling button to trigger the test against the live backend and watch the logs stream in real-time.
 
+### Option 3: Multi-PC Intranet / Ethernet LAN Demo (Teacher Attacking Your Server)
+To let a teacher or reviewer attack your server from another PC on the same Ethernet/LAN:
+1. Start all 3 services (`5000` API + `4000` Lab Dashboard + `5173` React Frontend) bound to `0.0.0.0`:
+   ```bash
+   npm --prefix server run intranet
+   ```
+2. On your Windows PC, allow inbound ports `5000, 4000, 5173` in Windows Defender / Antivirus Firewall.
+3. Share your printed Ethernet IPv4 URLs with the second PC:
+   - Attack Dashboard UI: `http://<YOUR_IP>:4000`
+   - Real RoomNest Website: `http://<YOUR_IP>:5173`
+   - Backend API Target (for CLI / `curl`): `http://<YOUR_IP>:5000/api`
+   - CLI Sandbox: `node security-sandbox-lab/sandbox.js --target http://<YOUR_IP>:5000/api`
+
 ---
 
 ## 🔬 Deep-Dive: Bottlenecks & DOM Manipulation (For Professor & Interviews)

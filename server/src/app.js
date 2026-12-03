@@ -22,6 +22,7 @@ import wishlistRoutes from './routes/wishlist.routes.js';
 import reportRoutes from './routes/report.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import intranetAuditRoutes from './routes/intranetAudit.routes.js';
 
 const app = express();
 
@@ -50,10 +51,27 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
       'http://127.0.0.1:5173'
     ].filter(Boolean);
 
+const isPrivateLanOrigin = (origin) => {
+  try {
+    const { hostname, protocol } = new URL(origin);
+    if (protocol !== 'http:' && protocol !== 'https:') return false;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
+    // RFC1918 private IPv4 intranet ranges: 10.x.x.x, 172.16-31.x.x, 192.168.x.x
+    if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)) return true;
+    if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname)) return true;
+    const match172 = hostname.match(/^172\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
+    if (match172 && Number(match172[1]) >= 16 && Number(match172[1]) <= 31) return true;
+    return false;
+  } catch {
+    return false;
+  }
+};
+
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow non-browser requests, local file origin, or matched origins
-    if (!origin || origin === 'null' || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+    const intranetAllowed = process.env.ALLOW_INTRANET === 'true' && isPrivateLanOrigin(origin);
+    // Allow non-browser requests, local file origin, intranet LAN (when enabled), or matched origins
+    if (!origin || origin === 'null' || intranetAllowed || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
       callback(null, true);
     } else {
       callback(new Error(`CORS blocked for origin: ${origin}`));
@@ -61,8 +79,28 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  exposedHeaders: ['RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Retry-After']
 }));
+
+// Live Intranet Request Monitor (prints Client IP & defensive HTTP status in terminal during demo)
+if (process.env.ALLOW_INTRANET === 'true') {
+  app.use((req, res, next) => {
+    const start = Date.now();
+    const rawIp = req.socket?.remoteAddress || req.ip || 'unknown';
+    const clientIp = rawIp.replace(/^::ffff:/, '');
+    res.on('finish', () => {
+      const ms = Date.now() - start;
+      const tag = res.statusCode === 429 ? 'BLOCKED-429'
+        : res.statusCode === 413 ? 'BLOCKED-413'
+        : res.statusCode === 403 ? 'BLOCKED-403'
+        : res.statusCode === 400 ? 'REJECTED-400'
+        : `HTTP-${res.statusCode}`;
+      console.log(`[INTRANET AUDIT] Client IP: ${clientIp} | ${req.method} ${req.originalUrl} -> ${tag} (${ms}ms)`);
+    });
+    next();
+  });
+}
 
 // Buffer overflow / DoS protection: limit standard JSON payload size to 100kb
 app.use(express.json({ limit: '100kb' }));
@@ -119,6 +157,11 @@ app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin', adminRoutes);
+
+// Intranet Security Audit Endpoints (ONLY mounted when ALLOW_INTRANET=true, never in cloud prod)
+if (process.env.ALLOW_INTRANET === 'true') {
+  app.use('/api/intranet-audit', intranetAuditRoutes);
+}
 
 // Centralized Error Handler
 app.use(errorHandler);

@@ -1,0 +1,446 @@
+================================================================================
+ROOMNEST CYBERSECURITY & SYSTEM DEFENSE MANUAL (FOR VIVA & TEACHER PRESENTATION)
+================================================================================
+
+This document explains all 14 cyber attacks simulated and defended in the RoomNest
+platform. Each section is written in clear, simple language with zero code blocks, 
+focusing on:
+  1. How the attacker performs the attack.
+  2. What happens on a normal vulnerable website.
+  3. How RoomNest tackles and prevents the attack (modules & logic).
+  4. Quick 2-line explanation to speak directly to your teacher or interviewer.
+
+================================================================================
+PART 1: CORE RUNTIME & BACKEND ATTACKS
+================================================================================
+
+--------------------------------------------------------------------------------
+1. DISTRIBUTED DENIAL OF SERVICE (DDoS) / HTTP REQUEST FLOOD
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  Imagine 100 people rushing into a small bank branch all at the exact same second, 
+  blocking the door so genuine customers cannot enter.
+
+How Attacker Performs It:
+  • The attacker uses an automated botnet or script (like a rapid curl loop) to send 
+    dozens or hundreds of login/search HTTP requests per second to the server.
+  • The goal is to exhaust the server's CPU, bandwidth, and database connection pool 
+    so the website freezes and becomes unavailable to real students and landlords.
+
+What Happens on a Vulnerable Site:
+  • The server tries to process every single incoming request.
+  • The server runs out of memory or crashes, throwing 502/504 Bad Gateway errors 
+    to genuine users.
+
+How RoomNest Tackles It:
+  • Module / Technique: "express-rate-limit" middleware with a sliding time window.
+  • Logic: The server tracks the IP address of incoming traffic. On critical routes 
+    like login and registration, a strict limit of 20 requests per 15-minute window 
+    is enforced.
+  • When an IP crosses the 20-request threshold, the gateway instantly stops 
+    forwarding traffic to the database and returns an HTTP 429 (Too Many Requests) 
+    response, saving server resources.
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, to prevent bot floods and DDoS attacks, we implemented the express-rate-limit 
+   middleware. It tracks client IPs in memory and caps authentication attempts to 
+   20 requests per 15 minutes, rejecting abusive traffic with HTTP 429."
+
+--------------------------------------------------------------------------------
+2. STORED & REFLECTED CROSS-SITE SCRIPTING (XSS)
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  An attacker writes a secret poisonous note on a library book page so whoever opens 
+  the book next gets affected.
+
+How Attacker Performs It:
+  • In user input fields like property reviews, listing titles, or chat messages, 
+    the attacker enters JavaScript code wrapped in HTML tags, such as:
+    <script>stealSessionToken()</script> or <img src="bad" onerror="stealCookies()">
+  • The attacker hopes the website stores this script directly into the database.
+
+What Happens on a Vulnerable Site:
+  • The un-sanitized script gets saved in the database.
+  • When another student visits that property page, their web browser executes the 
+    injected JavaScript silently in the background.
+  • The attacker steals the student's JWT token, session cookies, and personal profile.
+
+How RoomNest Tackles It:
+  • Multi-Tier Sanitization Architecture:
+    1. Backend Sanitization Middleware: Before any data reaches the database, our 
+       custom sanitize middleware inspects all request bodies, recursively stripping 
+       out <script> tags, inline event listeners (onerror, onload, onclick), and 
+       encoding special characters (< and > become safe HTML entities &lt; and &gt;).
+    2. Frontend React Auto-Escaping: Modern React JSX does not execute raw HTML by 
+       default; it renders values through text nodes, ensuring injected tags display 
+       harmlessly as plain text on screen.
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, we tackle XSS using a defense-in-depth approach: our backend sanitize middleware 
+   strips executable script tags and event handlers before saving to MongoDB, while 
+   our React frontend treats all dynamic text as harmless literal strings."
+
+--------------------------------------------------------------------------------
+3. CATASTROPHIC REGULAR EXPRESSION DENIAL OF SERVICE (ReDoS)
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  Asking someone to solve a maze with billions of duplicate paths, making their brain 
+  freeze completely while trying every endless dead-end combination.
+
+How Attacker Performs It:
+  • When searching for properties by city or keyword, the attacker types nested regex 
+    patterns like: (a+)+ or (a|aa)+
+  • If the server runs this pattern against text that doesn't match at the very end 
+    (e.g. "aaaaaaaaaaaaaa!"), the regex engine gets stuck in exponential backtracking.
+
+What Happens on a Vulnerable Site:
+  • The regex engine attempts millions or billions of branching combinations.
+  • Because Node.js operates on a single-threaded event loop, the entire CPU freezes 
+    at 100% for 10 to 30 seconds.
+  • All other users' requests get blocked, hanging the whole platform.
+
+How RoomNest Tackles It:
+  • Module / Technique: Custom "escapeRegex" sanitization function.
+  • Logic: Before user search terms are passed to MongoDB regex queries, our function 
+    automatically places backslashes in front of all regex metacharacters: 
+    ( ) [ ] { } * + ? ^ $ | \
+  • The nested pattern is converted into plain, harmless literal text. The computational 
+    complexity drops from exponential O(2^n) to linear O(n), executing in 1 millisecond.
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, ReDoS freezes single-threaded Node.js via catastrophic backtracking. We prevent 
+   this by running an escapeRegex utility that neutralizes special metacharacters into 
+   literal text before any MongoDB query is executed."
+
+--------------------------------------------------------------------------------
+4. VERTICAL PRIVILEGE ESCALATION (ROLE HIJACKING)
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  A visitor walking into an office, writing "Chief Executive Officer" on their visitor 
+  badge, and trying to walk into the executive boardroom.
+
+How Attacker Performs It:
+  • When registering an account or updating their profile, a malicious student intercepts 
+    the HTTP packet and adds: "role": "admin" or "role": "superadmin".
+  • The attacker hopes the server blindly saves this role into the database, giving them 
+    full administrative powers to delete listings, ban users, or modify rent prices.
+
+What Happens on a Vulnerable Site:
+  • The backend blindly takes the user payload and writes it directly to the database.
+  • The normal student becomes a platform Admin instantly.
+
+How RoomNest Tackles It:
+  • Module / Technique: Strict Zod Schema Whitelisting & RBAC Guard.
+  • Logic: On public registration endpoints, our Zod validation schema strictly permits 
+    only two self-assignable roles: "student" and "owner".
+  • If an incoming request contains "role": "admin", the schema validation instantly 
+    rejects it with an HTTP 400 Bad Request, stopping privilege elevation at the gate.
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, we prevent privilege escalation by using strict Zod schema validation. We enforce 
+   a whitelist on public registration routes that permits only 'student' and 'owner', 
+   rejecting unauthorized roles with HTTP 400."
+
+--------------------------------------------------------------------------------
+5. BUFFER OVERFLOW & MEMORY EXHAUSTION (PAYLOAD DoS)
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  Pouring a huge 50-liter bucket of water into a small 1-liter glass, flooding the room.
+
+How Attacker Performs It:
+  • The attacker sends an abnormally large JSON body (e.g. 150KB to 50MB of junk 
+    characters) inside a login or contact request.
+  • The goal is to force Node.js to allocate massive chunks of RAM in the V8 heap, 
+    triggering Out-Of-Memory (OOM) crashes.
+
+What Happens on a Vulnerable Site:
+  • The server attempts to buffer the massive payload into memory.
+  • High memory usage causes garbage collection freezes, eventual process crash, and 
+    server restarts.
+
+How RoomNest Tackles It:
+  • Module / Technique: "express.json({ limit: '100kb' })" body parser limit.
+  • Logic: Express measures incoming packet stream size as chunks arrive over the 
+    network. As soon as the byte count crosses 100 Kilobytes, the gateway immediately 
+    terminates the socket connection and sends back an HTTP 413 (Payload Too Large).
+  • Zero unnecessary memory is allocated on the heap.
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, to prevent memory exhaustion and buffer payload attacks, we capped Express body 
+   parser limits to 100KB. Any incoming request exceeding this ceiling is terminated 
+   with HTTP 413 before consuming RAM."
+
+--------------------------------------------------------------------------------
+6. SYSTEM CONCURRENCY BOTTLENECK & EVENT LOOP EXHAUSTION
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  A single cashier at a grocery store who leaves the counter to search through a giant 
+  warehouse for every single item instead of looking at organized shelf aisles.
+
+How Attacker Performs It:
+  • The attacker (or organic surge traffic) sends 50 to 100 concurrent requests 
+    demanding un-indexed database searches and heavy calculations simultaneously.
+
+What Happens on a Vulnerable Site:
+  • MongoDB performs full collection scans (COLLSCAN), scanning thousands of documents 
+    one-by-one on the disk.
+  • Node.js exhausts its database connection pool, leading to extreme request queues, 
+    10-second latency, and server timeouts.
+
+How RoomNest Tackles It:
+  • Architecture & Tuning:
+    1. Compound Database Indexing: Critical search fields like city, price, and property 
+       type have compound B-tree indexes, making searches instant (IXSCAN).
+    2. Connection Pool Management: MongoDB connection pool size is explicitly managed 
+       (maxPoolSize: 10) to prevent socket overload.
+    3. Pagination Clamping: Query limits are clamped to a maximum of 20 items per page, 
+       preventing heavy un-paginated database queries.
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, we prevent system bottlenecks by creating compound MongoDB B-tree indexes on 
+   frequently queried fields, tuning the database connection pool, and enforcing strict 
+   pagination clamps on all endpoints."
+
+--------------------------------------------------------------------------------
+7. CLIENT-SIDE DOM MANIPULATION & DOM-BASED XSS
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  Giving someone raw building bricks versus giving them a framed photograph of bricks. 
+  One can be used to construct a wall; the other is just an image.
+
+How Attacker Performs It:
+  • The attacker injects malicious HTML elements into the browser client, hoping the 
+    frontend executes them using dangerous sinks like "element.innerHTML".
+
+What Happens on a Vulnerable Site:
+  • In traditional Vanilla JavaScript, assigning input to innerHTML tells the browser 
+    to parse and execute all HTML tags, firing scripts and hijacking sessions.
+
+How RoomNest Tackles It:
+  • Module / Technique: React Virtual DOM & textContent interpolation.
+  • Logic: React JSX templates use the browser's native "document.createTextNode()" 
+    under the hood. Dynamic data is treated purely as text characters, not markup.
+  • Dangerous sinks like "dangerouslySetInnerHTML" are banned throughout the codebase.
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, we protect against DOM-based XSS by utilizing React's Virtual DOM. React renders 
+   all dynamic variables through safe text nodes rather than innerHTML, ensuring browsers 
+   never interpret user text as executable code."
+
+--------------------------------------------------------------------------------
+8. DATABASE THEFT & EXFILTRATION CRACKING
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  A bank robber manages to carry a heavy steel safe out of the bank, but the safe has 
+  an indestructible military-grade lock and contains an invisible dye watermark.
+
+How Attacker Performs It:
+  • A hacker exploits a compromised database backup or backup download link and steals 
+    the raw database file (e.g. "stolen_dump.json").
+  • The attacker tries to decrypt or read student phone numbers, addresses, and landlord 
+    records to sell them or start a copycat competitor website.
+
+What Happens on a Vulnerable Site:
+  • If personal data is stored as plain text, the attacker immediately reads all 
+    confidential phone numbers, identities, and private documents.
+
+How RoomNest Tackles It:
+  • Module / Technique: "AES-256-GCM Envelope Encryption" with separated KMS keys.
+  • Logic:
+    1. Authenticated Encryption (AEAD): Sensitive fields are encrypted using AES-256-GCM 
+       with a unique initialization vector (IV) and a 128-bit authentication tag.
+    2. Key Separation: The database stores only the scrambled ciphertext. The master vault 
+       key is kept in environment variables / KMS, never inside the database.
+    3. Tag Verification: If an attacker tries random keys, the cryptographic tag check 
+       fails immediately, leaving the data 100% unreadable garbage.
+    4. Forensic Canary Token: Internal data contains forensic watermarks to track and legally 
+       prosecute intellectual property theft.
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, we protect stored database records using AES-256-GCM authenticated envelope 
+   encryption. Even if an attacker steals the raw database dump, without the separated 
+   KMS master vault key, the records remain unreadable garbage."
+
+================================================================================
+PART 2: HOSTEDSCAN & OWASP ZAP WEB APPLICATION VULNERABILITIES
+================================================================================
+
+--------------------------------------------------------------------------------
+9. CLICKJACKING & IFRAME HIJACKING (UI REDRESSING)
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  Putting a transparent, invisible sheet of glass over an ATM touch screen so when you 
+  tap "Check Balance", your finger actually hits a hidden "Transfer Money" button beneath.
+
+How Attacker Performs It:
+  • The attacker builds a phishing website and embeds RoomNest inside an invisible, 
+    transparent <iframe> box.
+  • On top of this invisible iframe, the attacker displays a tempting button: 
+    "Click here to claim $500 free shopping voucher!"
+  • When a logged-in student clicks the voucher button, they are actually clicking 
+    "Delete My Account" or "Confirm Payment" inside the hidden RoomNest frame.
+
+What Happens on a Vulnerable Site:
+  • The browser allows the website to be loaded inside the attacker's iframe.
+  • Victims unknowingly perform destructive actions on their real accounts.
+
+How RoomNest Tackles It:
+  • Module / Configuration: "X-Frame-Options: DENY" and CSP "frame-ancestors 'none'" 
+    configured in our Vercel frontend deployment and Express Helmet middleware.
+  • Logic: When a browser tries to load RoomNest inside any <iframe>, the browser sees 
+    these headers and immediately blocks rendering with an error: 
+    "Refused to display in a frame because it set X-Frame-Options to DENY".
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, Clickjacking embeds a site into invisible iframes to hijack user clicks. We 
+   prevent this by enforcing 'X-Frame-Options: DENY' and CSP 'frame-ancestors: none', 
+   instructing browsers to never render our application inside an iframe."
+
+--------------------------------------------------------------------------------
+10. CONTENT SECURITY POLICY (CSP) & UNTRUSTED SCRIPT INJECTION
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  A gated community security guard with a strict guest list who checks everyone's ID card 
+  at the gate and rejects any unlisted stranger.
+
+How Attacker Performs It:
+  • If an attacker discovers an injection point, they attempt to instruct the webpage to 
+    download and run an external tracking or keylogger script from their malicious server:
+    https://evil-hacker-cdn.com/keylogger.js
+
+What Happens on a Vulnerable Site:
+  • Without a CSP header, the browser trusts and downloads any external script URL, 
+    executing the hacker's code within the user's logged-in session.
+
+How RoomNest Tackles It:
+  • Module / Configuration: Strict "Content-Security-Policy" HTTP response header.
+  • Logic: We define an explicit whitelist of trusted origins:
+    - script-src 'self' https://unpkg.com (only our code and verified Leaflet maps)
+    - style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com
+    - connect-src 'self' https://roomnest-m8uu.onrender.com (only our trusted backend)
+  • If any script tries to load from an unapproved domain, the browser immediately blocks 
+    the network request.
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, Content Security Policy acts as an allowed-domain whitelist for browsers. We 
+   enforce a strict CSP header that allows scripts only from 'self' and trusted CDNs, 
+   blocking unauthorized external malware downloads."
+
+--------------------------------------------------------------------------------
+11. SUBRESOURCE INTEGRITY (SRI) CDN TAMPERING
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  A bank tamper-evident security seal on an envelope. If someone opens the envelope 
+  in transit and replaces the contents, the seal breaks and the recipient rejects it.
+
+How Attacker Performs It:
+  • Many websites load popular CSS and JavaScript libraries from public CDNs.
+  • If an advanced attacker breaches the public CDN server, they can modify the library 
+    to inject spyware into thousands of websites that load that file.
+
+What Happens on a Vulnerable Site:
+  • The browser blindly downloads the poisoned library and executes the hacker's code.
+
+How RoomNest Tackles It:
+  • Module / Configuration: Subresource Integrity (SRI) cryptographic hash checking.
+  • Logic: External resources (like Leaflet CSS) include an "integrity" attribute with a 
+    cryptographic SHA-256 hash.
+  • When the browser downloads the file, it recalculates the SHA-256 hash locally. If even 
+    one character or byte was modified by an attacker, the hashes mismatch and the browser 
+    discards the file immediately without executing it.
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, Subresource Integrity ensures third-party CDN files haven't been poisoned. The 
+   browser verifies a cryptographic SHA-256 digest before running external files, dropping 
+   any tampered resource."
+
+--------------------------------------------------------------------------------
+12. CROSS-DOMAIN MISCONFIGURATION (CORS WILDCARD EXPLOIT)
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  A private document marked "Public - Anyone in the world can read and copy this", 
+  even though it contains confidential personal data.
+
+How Attacker Performs It:
+  • An attacker hosts a malicious website (e.g. "hacker-site.com") and writes JavaScript 
+    that sends an AJAX fetch request to RoomNest.
+  • If RoomNest has a wildcard CORS header, the browser allows the hacker's website to 
+    read RoomNest's responses, stealing private user profiles.
+
+What Happens on a Vulnerable Site:
+  • The server responds with "Access-Control-Allow-Origin: *".
+  • The browser allows any arbitrary third-party website to read the confidential data.
+
+How RoomNest Tackles It:
+  • Module / Configuration: Domain-Scoped CORS Policy.
+  • Logic: We removed all wildcard "*" origins from our production configurations.
+  • For the frontend, the origin is locked to "https://roomnest.vercel.app".
+  • For the backend API, CORS strictly permits only whitelisted origins (the official 
+    production Vercel domain and local developer ports), enforcing the browser's 
+    Same-Origin Policy (SOP).
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, overly permissive CORS with wildcard '*' allows external websites to steal data. 
+   We mitigated this by scoping 'Access-Control-Allow-Origin' specifically to our verified 
+   production domains, blocking arbitrary third-party reads."
+
+--------------------------------------------------------------------------------
+13. MIME-TYPE SNIFFING ATTACK (CONTENT-TYPE CONFUSION)
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  A suspicious package labeled "Fragile Flowers" on the outside, but when opened, it 
+  actually contains an explosive firework.
+
+How Attacker Performs It:
+  • An attacker uploads an avatar image named "profile.jpg" or "document.png", but inside 
+    the file, they write executable JavaScript code: <script>maliciousCode()</script>.
+  • When a victim visits the profile, the browser downloads the file.
+
+What Happens on a Vulnerable Site:
+  • Old or permissive browsers perform "MIME-sniffing": they look inside the file body, 
+    see HTML/script tags, ignore the declared image format, and execute the script.
+
+How RoomNest Tackles It:
+  • Module / Configuration: "X-Content-Type-Options: nosniff" HTTP header.
+  • Logic: This security header explicitly commands the browser: "Never guess or sniff 
+    the content type. If a file is sent as an image, treat it strictly as an image."
+  • The browser treats the file as binary image data and refuses to execute scripts.
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, MIME-sniffing occurs when a browser executes a script disguised inside a file like 
+   a picture. We prevent this by enforcing 'X-Content-Type-Options: nosniff', which forces 
+   browsers to strictly follow declared content types."
+
+--------------------------------------------------------------------------------
+14. SSL STRIPPING & INSECURE CLEARTEXT HTTP TRANSMISSION
+--------------------------------------------------------------------------------
+Real-World Analogy:
+  Talking through a megaphone on a public street where anyone nearby can hear your bank 
+  password, instead of whispering through an encrypted telephone line.
+
+How Attacker Performs It:
+  • When a student connects to an open Wi-Fi network (like at a cafe or railway station), 
+    an attacker on the same network runs an ARP spoofing / SSL-stripping attack.
+  • When the victim types "roomnest.vercel.app", the attacker intercepts the connection 
+    and forces the browser to communicate over unencrypted HTTP (Port 80) instead of HTTPS.
+  • The attacker reads plaintext passwords and session cookies in Wireshark.
+
+What Happens on a Vulnerable Site:
+  • The website allows unencrypted HTTP connections, leaking credentials over the air.
+
+How RoomNest Tackles It:
+  • Module / Configuration: Strict-Transport-Security (HSTS) with Preload.
+  • Logic: We set the HSTS response header:
+    "Strict-Transport-Security: max-age=63072000; includeSubDomains; preload" (2 years).
+  • Once a browser visits RoomNest once, it saves this rule permanently. If the user or 
+    an attacker ever types "http://", the browser locally intercepts it and performs an 
+    internal "307 Internal Redirect" to secure HTTPS before any packet touches the Wi-Fi.
+
+Quick 2-Line Teacher Viva Answer:
+  "Sir, SSL stripping downgrades secure HTTPS to unencrypted HTTP on public networks. 
+   We mitigate this using HSTS with a 2-year max-age and preload flag, forcing browsers 
+   to communicate exclusively over encrypted HTTPS."
+
+================================================================================
+END OF MANUAL
+================================================================================

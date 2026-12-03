@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Property } from '../models/Property.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/apiError.js';
@@ -132,6 +133,15 @@ export const searchProperties = async (queryParams) => {
   else if (sortBy === 'highestRent') sortOption = { monthlyRent: -1 };
   else if (sortBy === 'recentlyUpdated') sortOption = { statusUpdatedAt: -1 };
   else if (sortBy === 'newest') sortOption = { createdAt: -1 };
+
+  // Fast offline-Intranet fallback if MongoDB Atlas is unreachable on college LAN
+  if (process.env.ALLOW_INTRANET === 'true' && mongoose.connection.readyState !== 1) {
+    const sampleCities = [
+      { title: 'Somli Hostel', city: 'Bhubaneswar', locality: 'Jagamara', monthlyRent: 7500 },
+      { title: 'Metro PG', city: 'Delhi', locality: 'Mukherjee Nagar', monthlyRent: 8500 }
+    ];
+    return sampleCities.filter(item => (!query.city || query.city.test(item.city)));
+  }
 
   let properties = await Property.find(query)
     .populate('owner', 'name email phone profilePhoto verificationStatus')

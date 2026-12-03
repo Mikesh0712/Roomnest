@@ -24,7 +24,28 @@
 import readline from 'readline';
 import crypto from 'crypto';
 
-let API_BASE = process.env.API_BASE || 'https://roomnest-m8uu.onrender.com/api';
+// Parse optional --target <url> CLI argument for Intranet demos
+const rawArgs = process.argv.slice(2);
+let cliCommand = '';
+let cliTarget = null;
+for (let i = 0; i < rawArgs.length; i++) {
+  if ((rawArgs[i] === '--target' || rawArgs[i] === '-t') && rawArgs[i + 1]) {
+    cliTarget = rawArgs[i + 1];
+    i++;
+  } else if (!cliCommand) {
+    cliCommand = rawArgs[i].toLowerCase();
+  }
+}
+
+function normalizeApiBase(raw) {
+  let u = raw.trim();
+  if (!/^https?:\/\//i.test(u)) u = 'http://' + u;
+  u = u.replace(/\/+$/, '');
+  if (!u.endsWith('/api')) u += '/api';
+  return u;
+}
+
+let API_BASE = cliTarget ? normalizeApiBase(cliTarget) : (process.env.API_BASE || 'https://roomnest-m8uu.onrender.com/api');
 let FRONTEND_URL = process.env.FRONTEND_URL || 'https://roomnest.vercel.app';
 
 // ANSI Styling
@@ -162,26 +183,47 @@ async function runXSS(customPayload) {
   console.log('[*] Simulating submission to backend review/property creation pipeline...\n');
 
   try {
-    const res = await fetch(`${API_BASE}/properties`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: attackPayload,
-        description: 'Testing review injection defense',
-        price: 9000,
-        city: 'Dehradun'
-      })
-    });
+    let gatewayStatus = 0;
+    let serverSanitized = null;
+    try {
+      const auditRes = await fetch(`${API_BASE}/intranet-audit/xss`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payload: attackPayload })
+      });
+      if (auditRes.status !== 404) {
+        gatewayStatus = auditRes.status;
+        const auditData = await auditRes.json().catch(() => ({}));
+        serverSanitized = auditData.sanitizedOutput;
+        if (auditRes.status === 403) {
+          console.log(`[*] ${C.bgRed}${C.white} BLOCKED HTTP 403 ${C.reset} ${auditData.message}`);
+        }
+      }
+    } catch {}
+
+    if (!gatewayStatus) {
+      const res = await fetch(`${API_BASE}/properties`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: attackPayload,
+          description: 'Testing review injection defense',
+          price: 9000,
+          city: 'Dehradun'
+        })
+      });
+      gatewayStatus = res.status;
+    }
 
     // Exact backend sanitizeMiddleware replication
-    const testSanitized = attackPayload
+    const testSanitized = serverSanitized ?? attackPayload
       .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
       .replace(/onerror\s*=\s*["'][^"']*["']/gi, '')
       .replace(/onload\s*=\s*["'][^"']*["']/gi, '')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
-    console.log(`[*] Gateway Response Code  : HTTP ${res.status}`);
+    console.log(`[*] Gateway Response Code  : HTTP ${gatewayStatus}`);
     console.log(`\n${C.bold}🔍 VULNERABILITY SCENARIO (What if a victim clicks this review?):${C.reset}`);
     console.log(`   1. ${C.red}On a VULNERABLE Website:${C.reset}`);
     console.log(`      • Attacker payload is stored raw in the database.`);
@@ -225,7 +267,15 @@ async function runReDoS(customRegex) {
 
   const start = performance.now();
   try {
-    const res = await fetch(`${API_BASE}/properties?city=${encodeURIComponent(evilRegexString)}`);
+    let res = await fetch(`${API_BASE}/intranet-audit/redos?pattern=${encodeURIComponent(evilRegexString)}`).catch(() => null);
+    if (!res || res.status === 404) {
+      res = await fetch(`${API_BASE}/properties?city=${encodeURIComponent(evilRegexString)}`);
+    } else {
+      const auditData = await res.clone().json().catch(() => ({}));
+      if (res.status === 403) {
+        console.log(`[*] ${C.bgRed}${C.white} BLOCKED HTTP 403 ${C.reset} ${auditData.message}`);
+      }
+    }
     const duration = (performance.now() - start).toFixed(2);
 
     const hasRegexMeta = /[.*+?^${}()|[\]\\]/.test(evilRegexString);
@@ -272,7 +322,7 @@ async function runPrivilegeEscalation(customRole) {
   let targetRole = customRole;
   if (!targetRole) {
     console.log(`${C.yellow}👉 Enter the role you want to attempt to self-assign during registration:${C.reset}`);
-    console.log(`   Try: 'admin', 'superadmin', 'moderator', 'student', or 'owner'`);
+    console.log(`   Try: 'admin', 'superadmin', 'moderator', 'tenant', or 'owner'`);
     const userInput = await askQuestion(`${C.cyan}Enter Target Role [Default: admin]: ${C.reset}`);
     targetRole = userInput.trim() || 'admin';
   }
@@ -507,7 +557,24 @@ async function runDatabaseTheftTest(customKey) {
   const isMaster = (testKey.toLowerCase() === 'master' || testKey.toLowerCase() === 'vault');
   const effectiveKey = isMaster ? MASTER_KEY : testKey;
 
-  console.log(`\n[*] Attacker running AES-256-GCM engine with Key: "${C.bold}${testKey}${C.reset}"...\n`);
+  console.log(`\n[*] Attacker attempting decryption on server with Key: "${C.bold}${testKey}${C.reset}"...\n`);
+
+  // Attempt server-side AES-256-GCM decryption first (sends traffic from Teacher PC -> Server PC)
+  try {
+    const res = await fetch(`${API_BASE}/intranet-audit/db-decrypt`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cipherText: SAMPLE_ENCRYPTED, key: effectiveKey })
+    });
+    if (res.status !== 404) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        console.log(`[*] Server Response: ${C.green}HTTP ${res.status} OK${C.reset}`);
+      } else {
+        console.log(`[*] Server Response: ${C.bgRed}${C.white} BLOCKED HTTP ${res.status} ${C.reset} ${data.error || ''}\n`);
+      }
+    }
+  } catch {}
 
   try {
     const parts = SAMPLE_ENCRYPTED.split(':');
@@ -666,15 +733,25 @@ async function showMenu() {
     case '8': await runDatabaseTheftTest(); break;
     case 'H': await runHostedScanAudit(); break;
     case '9': await runAll(); break;
-    case 'T':
-      if (API_BASE.includes('render.com')) {
-        API_BASE = 'http://localhost:5000/api';
-        console.log(`\n${C.green}Target API switched to LOCALHOST: ${API_BASE}${C.reset}\n`);
-      } else {
+    case 'T': {
+      console.log(`\n${C.yellow}👉 Select Target API Mode:${C.reset}`);
+      console.log(`   1. Remote Render Cloud (https://roomnest-m8uu.onrender.com/api)`);
+      console.log(`   2. Localhost (http://localhost:5000/api)`);
+      console.log(`   3. Custom Intranet IP:Port (e.g. http://172.30.54.251:5000/api)`);
+      const modeChoice = (await askQuestion(`${C.cyan}Choose [1/2/3] or paste IP:Port directly: ${C.reset}`)).trim();
+      if (modeChoice === '1') {
         API_BASE = 'https://roomnest-m8uu.onrender.com/api';
-        console.log(`\n${C.green}Target API switched to REMOTE RENDER: ${API_BASE}${C.reset}\n`);
+      } else if (modeChoice === '2') {
+        API_BASE = 'http://localhost:5000/api';
+      } else if (modeChoice === '3') {
+        const customIp = await askQuestion(`${C.cyan}Enter Server IP:Port (e.g. 172.30.54.251:5000): ${C.reset}`);
+        if (customIp.trim()) API_BASE = normalizeApiBase(customIp);
+      } else if (modeChoice) {
+        API_BASE = normalizeApiBase(modeChoice);
       }
+      console.log(`\n${C.green}Target API switched to: ${API_BASE}${C.reset}\n`);
       break;
+    }
     case '0':
       console.log('\nExiting security sandbox. Stay safe!\n');
       if (rlInterface) rlInterface.close();
@@ -690,7 +767,7 @@ async function showMenu() {
 }
 
 // Direct CLI argument handling
-const arg = (process.argv[2] || '').toLowerCase();
+const arg = cliCommand;
 if (arg === 'all') {
   runAll();
 } else if (arg === 'ddos') {
@@ -714,9 +791,9 @@ if (arg === 'all') {
 } else if (arg === 'hostedscan' || arg === 'zap' || arg === 'headers') {
   runHostedScanAudit();
 } else if (arg === '--help' || arg === '-h') {
-  console.log(`Usage: node security-sandbox-lab/sandbox.js [all|ddos|ddos-manual|xss|redos|privilege|buffer|bottleneck|dom|db|hostedscan]`);
+  console.log(`Usage: node security-sandbox-lab/sandbox.js [all|ddos|ddos-manual|xss|redos|privilege|buffer|bottleneck|dom|db|hostedscan] [--target http://<IP>:5000/api]`);
 } else if (arg !== '') {
-  console.log(`Usage: node security-sandbox-lab/sandbox.js [all|ddos|ddos-manual|xss|redos|privilege|buffer|bottleneck|dom|db|hostedscan]`);
+  console.log(`Usage: node security-sandbox-lab/sandbox.js [all|ddos|ddos-manual|xss|redos|privilege|buffer|bottleneck|dom|db|hostedscan] [--target http://<IP>:5000/api]`);
 } else {
   showMenu();
 }

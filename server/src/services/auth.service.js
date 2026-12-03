@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/apiError.js';
 
@@ -15,6 +16,21 @@ export const registerUser = async (userData) => {
   // Prevent vertical privilege escalation: reject any attempt to self-assign admin
   if (role === 'admin') {
     throw new ApiError(403, 'Privilege escalation violation: Administrative accounts cannot be registered publicly');
+  }
+
+  // Fast offline-Intranet fallback if MongoDB Atlas is unreachable on college LAN
+  if (process.env.ALLOW_INTRANET === 'true' && mongoose.connection.readyState !== 1) {
+    return {
+      token: generateToken('intranet-demo-user', role || 'tenant'),
+      user: {
+        id: 'intranet-demo-user',
+        name,
+        email: email.toLowerCase().trim(),
+        phone: phone.trim(),
+        role: role || 'tenant',
+        verificationStatus: 'unverified'
+      }
+    };
   }
 
   const normalizedEmail = email.toLowerCase().trim();
@@ -58,6 +74,11 @@ export const registerUser = async (userData) => {
 };
 
 export const loginUser = async (identifier, password) => {
+  // Fast offline-Intranet fallback if MongoDB Atlas is unreachable on college LAN
+  if (process.env.ALLOW_INTRANET === 'true' && mongoose.connection.readyState !== 1) {
+    throw new ApiError(401, 'Invalid email/phone or password');
+  }
+
   const cleanIdentifier = identifier.trim();
 
   // Determine if identifier is email or phone
