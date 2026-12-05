@@ -17,9 +17,7 @@
 - **🌐 Live Web Application:** [https://roomnest.vercel.app](https://roomnest.vercel.app)
 - **⚡ Backend API Health:** [https://roomnest-m8uu.onrender.com/api/health](https://roomnest-m8uu.onrender.com/api/health)
 - **📚 Interactive Swagger Docs:** [https://roomnest-m8uu.onrender.com/api/docs](https://roomnest-m8uu.onrender.com/api/docs)
-- **🛡️ Cybersecurity Knowledge Base & Lab Reports:** [cybersecurity-docs/](cybersecurity-docs/)
 - **🔒 Private Local Security Sandbox & Lab:** [security-sandbox-lab/](security-sandbox-lab/)
-- **📋 Interview 10-Question Cheatsheet:** [cybersecurity-docs/CYBERSECURITY_INTERVIEW_CHEATSHEET.md](cybersecurity-docs/CYBERSECURITY_INTERVIEW_CHEATSHEET.md)
 
 ---
 
