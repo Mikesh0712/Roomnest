@@ -129,6 +129,10 @@ h1,h2,h3,h4,h5,h6 { font-family: var(--font-h); color: inherit; }
   border: none; background: transparent;
   font-size: 12px; font-weight: 600; color: var(--text-primary);
   outline: none; cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: 4px;
 }
 
 /* Theme Button */

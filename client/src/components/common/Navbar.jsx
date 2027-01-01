@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { MapPin, Heart, User, Truck, Home, Layers, ChevronDown, Sun, Moon, LogOut, Users, Globe, Menu, X } from 'lucide-react';
+import { MapPin, Heart, User, Truck, Home, Layers, ChevronDown, Sun, Moon, LogOut, Users, Menu, X } from 'lucide-react';
 
 export const Navbar = () => {
   const {
@@ -11,7 +11,7 @@ export const Navbar = () => {
     theme, toggleTheme
   } = useApp();
 
-  const { language, setLanguage, t } = useLanguage();
+  const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleSignOut = () => {
@@ -59,22 +59,6 @@ export const Navbar = () => {
 
         {/* Right Actions */}
         <div className="rn-navbar-actions">
-
-          {/* Language Selector (Desktop & Tablet) */}
-          <div className="rn-lang-select rn-desktop-only" title="Change Language">
-            <Globe size={14} color="var(--teal)" />
-            <select
-              value={language}
-              onChange={e => setLanguage(e.target.value)}
-              id="language-selector"
-              aria-label="Select Interface Language"
-            >
-              <option value="en">English (EN)</option>
-              <option value="hi">हिन्दी (HI)</option>
-              <option value="od">ଓଡ଼ିଆ (OD)</option>
-            </select>
-            <ChevronDown size={11} />
-          </div>
 
           {/* City Selector (Desktop & Tablet) */}
           <div className="rn-city-select rn-desktop-only">
@@ -173,22 +157,8 @@ export const Navbar = () => {
             </div>
 
             <div className="rn-mobile-drawer-section">
-              <div className="rn-mobile-drawer-label">Preferences</div>
+              <div className="rn-mobile-drawer-label">City</div>
               <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
-                <div className="rn-lang-select" style={{ flex: 1 }}>
-                  <Globe size={14} color="var(--teal)" />
-                  <select
-                    value={language}
-                    onChange={e => setLanguage(e.target.value)}
-                    aria-label="Select Interface Language"
-                    style={{ width: '100%' }}
-                  >
-                    <option value="en">English (EN)</option>
-                    <option value="hi">हिन्दी (HI)</option>
-                    <option value="od">ଓଡ଼ିଆ (OD)</option>
-                  </select>
-                </div>
-
                 <div className="rn-city-select" style={{ flex: 1 }}>
                   <MapPin size={14} color="var(--teal)" />
                   <select
@@ -201,6 +171,7 @@ export const Navbar = () => {
                       <option key={c.city} value={c.city}>{c.city}</option>
                     ))}
                   </select>
+                  <ChevronDown size={12} style={{ pointerEvents: 'none', flexShrink: 0 }} />
                 </div>
               </div>
             </div>

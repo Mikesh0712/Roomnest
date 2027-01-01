@@ -1,35 +1,20 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext } from 'react';
 import { translations } from '../translations';
 
 const LanguageContext = createContext();
 
 export const LanguageProvider = ({ children }) => {
-  const [language, setLanguageState] = useState(() => {
+  const language = 'en';
+
+  const setLanguage = () => {
     try {
-      return localStorage.getItem('roomnest_lang') || 'en';
+      localStorage.removeItem('roomnest_lang');
     } catch {
-      return 'en';
-    }
-  });
-
-  const setLanguage = (lang) => {
-    if (['en', 'hi', 'od'].includes(lang)) {
-      setLanguageState(lang);
-      try {
-        localStorage.setItem('roomnest_lang', lang);
-      } catch {
-        // ignore
-      }
+      // ignore
     }
   };
 
-  const t = (key) => {
-    const currentDict = translations[language] || translations.en;
-    if (currentDict && currentDict[key]) {
-      return currentDict[key];
-    }
-    return translations.en[key] || key;
-  };
+  const t = (key) => translations.en[key] || key;
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t }}>
