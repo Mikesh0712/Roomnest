@@ -1,17 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import {
+  fetchMyTransactionsApi,
+  refundPaymentApi,
+  fetchMyServiceBookingsApi,
+  createPaymentOrderApi,
+  verifyPaymentApi,
+  fetchUnitEconomicsApi,
+  getAuthToken
+} from '../../services/api';
 import {
   Heart, Calendar, PlusCircle, Building2, CheckCircle2, XCircle,
   ShieldCheck, MapPin, BarChart3, Clock, FileText, Trash2, Eye,
-  User, Lock, AlertCircle, Home, TrendingUp, DollarSign
+  User, Lock, AlertCircle, Home, TrendingUp, DollarSign, RotateCcw, Award
 } from 'lucide-react';
 
 // ─── Tenant Dashboard ────────────────────────────────────
 const TenantDashboard = () => {
-  const { wishlist, visitBookings, listings, setActiveTab, deleteVisitBooking, rescheduleVisitBooking } = useApp();
+  const { wishlist, visitBookings, listings, setActiveTab, deleteVisitBooking, rescheduleVisitBooking, showToast } = useApp();
   const [editingVisitId, setEditingVisitId] = useState(null);
-  const [newDate, setNewDate] = useState('2026-08-25');
+  const [newDate, setNewDate] = useState(() => new Date(Date.now() + 86400000).toISOString().split('T')[0]);
   const [newTime, setNewTime] = useState('04:00 PM');
+  const [transactions, setTransactions] = useState([]);
+  const [serviceBookings, setServiceBookings] = useState([]);
+
+  useEffect(() => {
+    if (!getAuthToken()) return;
+    fetchMyTransactionsApi().then(r => Array.isArray(r?.data) && setTransactions(r.data)).catch(() => {});
+    fetchMyServiceBookingsApi().then(r => Array.isArray(r?.data) && setServiceBookings(r.data)).catch(() => {});
+  }, []);
+
+  const handleRefund = async (txId) => {
+    try {
+      const res = await refundPaymentApi(txId);
+      if (res?.data) {
+        setTransactions(prev => prev.map(t => (t._id === txId ? res.data : t)));
+        showToast('₹499 Escrow Hold Refunded Successfully!');
+      }
+    } catch (err) {
+      showToast(`⚠️ ${err.message}`);
+    }
+  };
 
   const handleReschedule = (id) => {
     rescheduleVisitBooking(id, newDate, newTime);
@@ -111,6 +140,7 @@ const TenantDashboard = () => {
                   <div style={{ background: 'white', padding: 12, borderRadius: 10, border: '1px solid var(--border-col)', display: 'flex', itemsAlign: 'center', gap: 10, flexWrap: 'wrap' }}>
                     <input
                       type="date"
+                      min={new Date().toISOString().split('T')[0]}
                       value={newDate}
                       onChange={e => setNewDate(e.target.value)}
                       style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border-col)', fontSize: 12 }}
@@ -138,24 +168,58 @@ const TenantDashboard = () => {
           </div>
         )}
       </div>
+
+      {/* Refundable Escrow Holds & Transactions */}
+      <div style={{ background: 'var(--surface)', border: '1px solid var(--border-col)', borderRadius: 16, padding: 24, boxShadow: 'var(--card-shadow)' }}>
+        <h3 style={{ fontFamily: 'var(--font-h)', fontSize: 16, fontWeight: 700, marginBottom: 14, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <ShieldCheck size={16} color="var(--teal)" /> Escrow Room Holds & Service Bookings ({transactions.length + serviceBookings.length})
+        </h3>
+        {transactions.length === 0 && serviceBookings.length === 0 ? (
+          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+            No active escrow holds or relocation bookings yet. Hold any room for ₹499 refundable escrow or book tiffin/movers in the Relocation tab.
+          </p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {transactions.map(tx => (
+              <div key={tx._id} style={{ padding: '12px 14px', background: 'var(--surface-2)', borderRadius: 10, border: '1px solid var(--border-col)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{tx.description || tx.orderId}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    ₹{tx.amountInr} · Status: <strong>{tx.status}</strong> · Ref: {tx.orderId}
+                  </div>
+                </div>
+                {tx.kind === 'visit_escrow' && tx.status === 'escrow_held' && (
+                  <button
+                    onClick={() => handleRefund(tx._id)}
+                    style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: 'var(--teal)', color: 'white', fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                  >
+                    <RotateCcw size={12} /> Refund ₹{tx.amountInr}
+                  </button>
+                )}
+              </div>
+            ))}
+            {serviceBookings.map(sb => (
+              <div key={sb._id} style={{ padding: '12px 14px', background: 'var(--surface-2)', borderRadius: 10, border: '1px solid var(--border-col)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{sb.serviceName} ({sb.city})</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    Start: {sb.preferredDate} · Quoted: ₹{sb.quotedAmountInr}
+                  </div>
+                </div>
+                <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: 'var(--teal-light)', color: 'var(--teal-dark)' }}>
+                  {sb.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
 
-const BHUBANESWAR_LOCALITIES = [
-  'Jagamara', 'Patia', 'Khandagiri', 'Dumduma', 'Infocity', 'Nayapalli', 'Saheed Nagar', 'Chandrasekharpur'
-];
-
-const PROPERTY_TYPES = [
-  'Hostel / PG', 'Boys Hostel', 'Girls Hostel', '1BHK Flat', '2BHK Flat', 'Studio Apartment', 'Paying Guest'
-];
-
 const TENANT_PREFERENCES = [
   'Boys Only', 'Girls Only', 'Unisex / Boys & Girls', 'Students & Working Professionals', 'Families'
-];
-
-const HUB_NAMES = [
-  'ITER College (Jagamara)', 'KIIT University (Patia)', 'Infosys SEZ (Infocity)', 'TCS Gitanjali Park (Patia)', 'IIT Bhubaneswar (Jatni)'
 ];
 
 const AMENITY_OPTIONS = [
@@ -164,17 +228,25 @@ const AMENITY_OPTIONS = [
 
 // ─── Owner Dashboard ────────────────────────────────────
 const OwnerDashboard = () => {
-  const { listings, addPropertyListing, deletePropertyListing, togglePropertyAvailability, visitBookings, showToast } = useApp();
+  const { listings, cities, currentUser, setCurrentUser, addPropertyListing, deletePropertyListing, togglePropertyAvailability, visitBookings, showToast } = useApp();
   const [showForm, setShowForm] = useState(false);
+  const [subscribing, setSubscribing] = useState(false);
   const [form, setForm] = useState({
     title: '',
     rent: '7000',
     deposit: '7000',
-    locality: 'Jagamara',
-    propertyType: 'Boys Hostel',
+    city: 'Delhi',
+    locality: '',
+    propertyType: 'PG',
     tenantType: 'Boys Only',
-    hubName: 'ITER College (Jagamara)',
+    hubName: '',
     selectedAmenities: ['High Speed Wi-Fi', 'RO Water Purifier', 'Power Backup', 'Attached Toilets']
+  });
+
+  const currentUserId = String(currentUser?.id || currentUser?._id || '');
+  const myListings = listings.filter(l => {
+    const ownerId = String(l.owner?._id || l.owner || '');
+    return currentUserId && ownerId === currentUserId;
   });
 
   const toggleAmenity = (name) => {
@@ -182,7 +254,7 @@ const OwnerDashboard = () => {
       const exists = prev.selectedAmenities.includes(name);
       return {
         ...prev,
-        selectedAmenities: exists 
+        selectedAmenities: exists
           ? prev.selectedAmenities.filter(a => a !== name)
           : [...prev.selectedAmenities, name]
       };
@@ -190,37 +262,39 @@ const OwnerDashboard = () => {
   };
 
   const handleAdd = () => {
-    const titleToUse = form.title || `${form.propertyType} near ${form.locality}`;
+    const selectedCityMeta = cities.find(c => c.city === form.city);
+    const localityClean = form.locality.trim() || form.city;
+    const titleToUse = form.title.trim() || `${form.propertyType} in ${localityClean}, ${form.city}`;
     addPropertyListing({
       title: titleToUse,
       rent: Number(form.rent || 7000),
       deposit: Number(form.deposit || form.rent || 7000),
-      locality: form.locality,
+      city: form.city,
+      locality: localityClean,
       propertyType: form.propertyType,
       tenantType: form.tenantType,
       genderPreference: form.tenantType,
       suitableFor: [form.tenantType.toLowerCase().includes('boy') ? 'boys' : form.tenantType.toLowerCase().includes('girl') ? 'girls' : 'unisex'],
-      city: 'Bhubaneswar',
-      hubName: form.hubName,
+      hubName: form.hubName.trim(),
       hubType: 'college',
-      lat: form.locality === 'Patia' ? 20.35 : 20.25,
-      lng: form.locality === 'Patia' ? 85.81 : 85.79,
-      images: ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&q=80'],
+      lat: selectedCityMeta?.centerLat || 20.30,
+      lng: selectedCityMeta?.centerLng || 85.81,
+      images: [],
       amenities: form.selectedAmenities,
       houseRules: { curfew: '10:00 PM Gate Close', foodPreference: 'Meals Available / Self Cook', visitorsPolicy: 'Visitors allowed till 9 PM', petsPolicy: 'Not Allowed' },
-      verifiedOwner: true,
-      isAvailable: true,
-      verificationStatus: 'Verified Owner'
+      verifiedOwner: false,
+      isAvailable: true
     });
     setShowForm(false);
     setForm({
       title: '',
       rent: '7000',
       deposit: '7000',
-      locality: 'Jagamara',
-      propertyType: 'Boys Hostel',
+      city: 'Delhi',
+      locality: '',
+      propertyType: 'PG',
       tenantType: 'Boys Only',
-      hubName: 'ITER College (Jagamara)',
+      hubName: '',
       selectedAmenities: ['High Speed Wi-Fi', 'RO Water Purifier', 'Power Backup', 'Attached Toilets']
     });
   };
@@ -228,18 +302,54 @@ const OwnerDashboard = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {/* Header */}
-      <div style={{ background: 'linear-gradient(135deg, var(--amber), var(--orange))', borderRadius: 20, padding: '28px', color: 'white' }}>
-        <div style={{ fontSize: 12, opacity: 0.8, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 1, fontWeight: 600 }}>Owner Dashboard</div>
-        <h2 style={{ fontFamily: 'var(--font-h)', fontSize: 26, fontWeight: 800 }}>Manage Your Properties</h2>
-        <p style={{ fontSize: 13, opacity: 0.8, marginTop: 4 }}>Add listings with 1-click dropdowns, view visit requests, and delete properties.</p>
+      <div style={{ background: 'linear-gradient(135deg, var(--amber), var(--orange))', borderRadius: 20, padding: '28px', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+        <div>
+          <div style={{ fontSize: 12, opacity: 0.8, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 1, fontWeight: 600 }}>Owner Dashboard</div>
+          <h2 style={{ fontFamily: 'var(--font-h)', fontSize: 26, fontWeight: 800 }}>Manage Your Properties</h2>
+          <p style={{ fontSize: 13, opacity: 0.8, marginTop: 4 }}>Publish properties directly to MongoDB, toggle availability, and manage visit requests.</p>
+        </div>
+        {currentUser?.verificationStatus === 'verified' ? (
+          <div style={{ background: 'rgba(255,255,255,0.2)', padding: '10px 16px', borderRadius: 12, fontSize: 12, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Award size={16} /> Verified Owner Partner Active
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={subscribing}
+            onClick={async () => {
+              setSubscribing(true);
+              try {
+                const orderRes = await createPaymentOrderApi({ kind: 'owner_subscription', amountInr: 1499 });
+                const { transaction, testCheckoutHint } = orderRes.data || {};
+                if (transaction && testCheckoutHint) {
+                  await verifyPaymentApi({
+                    orderId: transaction.orderId,
+                    paymentId: testCheckoutHint.paymentId,
+                    signature: testCheckoutHint.signature
+                  });
+                  setCurrentUser(prev => ({ ...prev, verificationStatus: 'verified' }));
+                  showToast('Verified Owner Badge Activated (₹1,499/yr)!');
+                }
+              } catch (err) {
+                showToast(`⚠️ ${err.message}`);
+              } finally {
+                setSubscribing(false);
+              }
+            }}
+            style={{ background: '#0f172a', color: 'white', border: 'none', padding: '11px 18px', borderRadius: 12, fontSize: 12, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+          >
+            <Award size={15} color="#fbbf24" />
+            {subscribing ? 'Activating...' : 'Upgrade: Verified Badge (₹1,499/yr)'}
+          </button>
+        )}
       </div>
 
       {/* Stats */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
         {[
-          { label: 'Total Listings', value: listings.length, icon: <Building2 size={18} color="var(--amber-dark)" />, bg: 'var(--amber-light)' },
+          { label: 'Your Listings', value: myListings.length, icon: <Building2 size={18} color="var(--amber-dark)" />, bg: 'var(--amber-light)' },
           { label: 'Visit Requests', value: visitBookings.length, icon: <Calendar size={18} color="var(--teal)" />, bg: 'var(--teal-light)' },
-          { label: 'Monthly Views', value: '142', icon: <Eye size={18} color="#8b5cf6" />, bg: '#f3e8ff' },
+          { label: 'Platform Cities', value: cities.length || 25, icon: <MapPin size={18} color="#8b5cf6" />, bg: '#f3e8ff' },
         ].map(s => (
           <div key={s.label} style={{ background: 'var(--surface)', border: '1px solid var(--border-col)', borderRadius: 14, padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: 'var(--card-shadow)' }}>
             <div style={{ width: 44, height: 44, background: s.bg, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{s.icon}</div>
@@ -255,7 +365,7 @@ const OwnerDashboard = () => {
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border-col)', borderRadius: 16, padding: 24, boxShadow: 'var(--card-shadow)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <h3 style={{ fontFamily: 'var(--font-h)', fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
-            <Building2 size={15} style={{ marginRight: 8, color: 'var(--amber-dark)' }} />Your Registered Properties ({listings.length})
+            <Building2 size={15} style={{ marginRight: 8, color: 'var(--amber-dark)' }} />Your Registered Properties ({myListings.length})
           </h3>
           <button className="rn-btn-amber" onClick={() => setShowForm(p => !p)} style={{ padding: '8px 16px', fontSize: 12 }}>
             <PlusCircle size={14} /> Add New Property
@@ -265,8 +375,8 @@ const OwnerDashboard = () => {
         {/* Dropdown-based Property Creation Form */}
         {showForm && (
           <div style={{ background: 'var(--surface-2)', borderRadius: 14, padding: 20, border: '1px solid var(--border-col)', marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--text-primary)', borderBottom: '1px solid var(--border-col)', pb: 8 }}>
-              📋 Create New Listing (Select Dropdowns)
+            <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--text-primary)', borderBottom: '1px solid var(--border-col)', paddingBottom: 8 }}>
+              📋 Create New Listing (Pan-India MongoDB)
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -275,7 +385,7 @@ const OwnerDashboard = () => {
                 <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-sec)', display: 'block', marginBottom: 4 }}>Property Name / Title (optional)</label>
                 <input
                   type="text"
-                  placeholder="e.g. Maa Tarini Boys Hostel / Deluxe Studio"
+                  placeholder="e.g. Emerald Student Residency / Deluxe Studio"
                   value={form.title}
                   onChange={e => setForm(p => ({ ...p, title: e.target.value }))}
                   style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-col)', fontSize: 13, background: 'var(--surface)', color: 'var(--text-primary)', outline: 'none' }}
@@ -306,16 +416,30 @@ const OwnerDashboard = () => {
                 />
               </div>
 
-              {/* Locality Dropdown */}
+              {/* City Dropdown */}
               <div>
-                <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-sec)', display: 'block', marginBottom: 4 }}>📍 Locality / Zone</label>
+                <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-sec)', display: 'block', marginBottom: 4 }}>🏙️ City</label>
                 <select
-                  value={form.locality}
-                  onChange={e => setForm(p => ({ ...p, locality: e.target.value }))}
+                  value={form.city}
+                  onChange={e => setForm(p => ({ ...p, city: e.target.value }))}
                   style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-col)', fontSize: 13, background: 'var(--surface)', color: 'var(--text-primary)', outline: 'none', cursor: 'pointer' }}
                 >
-                  {BHUBANESWAR_LOCALITIES.map(loc => <option key={loc} value={loc}>{loc}</option>)}
+                  {(cities.length > 0 ? cities.map(c => c.city) : ['Delhi', 'Bengaluru', 'Mumbai', 'Pune', 'Hyderabad', 'Chennai', 'Kolkata', 'Bhubaneswar']).map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
                 </select>
+              </div>
+
+              {/* Locality Text */}
+              <div>
+                <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-sec)', display: 'block', marginBottom: 4 }}>📍 Locality / Area *</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Koramangala, South Campus, Patia"
+                  value={form.locality}
+                  onChange={e => setForm(p => ({ ...p, locality: e.target.value }))}
+                  style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-col)', fontSize: 13, background: 'var(--surface)', color: 'var(--text-primary)', outline: 'none' }}
+                />
               </div>
 
               {/* Property Type Dropdown */}
@@ -326,7 +450,7 @@ const OwnerDashboard = () => {
                   onChange={e => setForm(p => ({ ...p, propertyType: e.target.value }))}
                   style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-col)', fontSize: 13, background: 'var(--surface)', color: 'var(--text-primary)', outline: 'none', cursor: 'pointer' }}
                 >
-                  {PROPERTY_TYPES.map(pt => <option key={pt} value={pt}>{pt}</option>)}
+                  {['PG', 'hostel', 'room', '1BHK', '2BHK', '3BHK', 'apartment'].map(pt => <option key={pt} value={pt}>{pt}</option>)}
                 </select>
               </div>
 
@@ -342,16 +466,16 @@ const OwnerDashboard = () => {
                 </select>
               </div>
 
-              {/* Nearby Campus / Hub Dropdown */}
-              <div>
-                <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-sec)', display: 'block', marginBottom: 4 }}>🎓 Nearest College / Landmark</label>
-                <select
+              {/* Nearby Campus / Hub Input */}
+              <div style={{ gridColumn: '1/-1' }}>
+                <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-sec)', display: 'block', marginBottom: 4 }}>🎓 Nearest University / IT Park (optional)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Delhi University North Campus / Manyata Tech Park"
                   value={form.hubName}
                   onChange={e => setForm(p => ({ ...p, hubName: e.target.value }))}
-                  style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-col)', fontSize: 13, background: 'var(--surface)', color: 'var(--text-primary)', outline: 'none', cursor: 'pointer' }}
-                >
-                  {HUB_NAMES.map(hn => <option key={hn} value={hn}>{hn}</option>)}
-                </select>
+                  style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-col)', fontSize: 13, background: 'var(--surface)', color: 'var(--text-primary)', outline: 'none' }}
+                />
               </div>
             </div>
 
@@ -395,7 +519,11 @@ const OwnerDashboard = () => {
 
         {/* Listings List with Status Toggle & Delete Button */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
-          {listings.map(item => (
+          {myListings.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '24px 12px', color: 'var(--text-muted)', fontSize: 13 }}>
+              No properties registered under your owner account yet. Click <strong>Add New Property</strong> above to publish directly to MongoDB.
+            </div>
+          ) : myListings.map(item => (
             <div key={item.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', background: 'var(--surface-2)', borderRadius: 12, border: '1px solid var(--border-col)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <div style={{ width: 44, height: 44, borderRadius: 8, overflow: 'hidden', flexShrink: 0, background: 'var(--amber-light)' }}>
@@ -403,7 +531,7 @@ const OwnerDashboard = () => {
                 </div>
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{item.title}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>₹{item.rent?.toLocaleString()}/mo · {item.locality || 'Bhubaneswar'}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>₹{item.rent?.toLocaleString()}/mo · {item.locality}, {item.city || 'India'}</div>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -451,24 +579,151 @@ const OwnerDashboard = () => {
           </div>
         )}
       </div>
+
+      {/* Refundable Escrow Holds & Transactions */}
+      <div style={{ background: 'var(--surface)', border: '1px solid var(--border-col)', borderRadius: 16, padding: 24, boxShadow: 'var(--card-shadow)' }}>
+        <h3 style={{ fontFamily: 'var(--font-h)', fontSize: 16, fontWeight: 700, marginBottom: 14, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <ShieldCheck size={16} color="var(--teal)" /> Escrow Room Holds & Service Bookings ({transactions.length + serviceBookings.length})
+        </h3>
+        {transactions.length === 0 && serviceBookings.length === 0 ? (
+          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+            No active escrow holds or relocation bookings yet. Hold any room for ₹499 refundable escrow or book tiffin/movers in the Relocation tab.
+          </p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {transactions.map(tx => (
+              <div key={tx._id} style={{ padding: '12px 14px', background: 'var(--surface-2)', borderRadius: 10, border: '1px solid var(--border-col)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{tx.description || tx.orderId}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    ₹{tx.amountInr} · Status: <strong>{tx.status}</strong> · Ref: {tx.orderId}
+                  </div>
+                </div>
+                {tx.kind === 'visit_escrow' && tx.status === 'escrow_held' && (
+                  <button
+                    onClick={() => handleRefund(tx._id)}
+                    style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: 'var(--teal)', color: 'white', fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                  >
+                    <RotateCcw size={12} /> Refund ₹{tx.amountInr}
+                  </button>
+                )}
+              </div>
+            ))}
+            {serviceBookings.map(sb => (
+              <div key={sb._id} style={{ padding: '12px 14px', background: 'var(--surface-2)', borderRadius: 10, border: '1px solid var(--border-col)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{sb.serviceName} ({sb.city})</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    Start: {sb.preferredDate} · Quoted: ₹{sb.quotedAmountInr}
+                  </div>
+                </div>
+                <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: 'var(--teal-light)', color: 'var(--teal-dark)' }}>
+                  {sb.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
 
-// ─── Broker Dashboard ────────────────────────────────────
+// ─── Broker & Partner Economics Dashboard ────────────────────────────────────
 const BrokerDashboard = () => {
-  const { listings } = useApp();
+  const { listings, cities } = useApp();
+  const [dealsPerMonth, setDealsPerMonth] = useState(8);
+  const [avgRent, setAvgRent] = useState(11500);
+  const [commissionPct, setCommissionPct] = useState(50);
+  const [relocationAttachCount, setRelocationAttachCount] = useState(5);
+  const [unitEcon, setUnitEcon] = useState(null);
+
+  useEffect(() => {
+    if (!getAuthToken()) return;
+    fetchUnitEconomicsApi().then(r => r?.data && setUnitEcon(r.data)).catch(() => {});
+  }, []);
+
+  const monthlyBrokerage = Math.round(dealsPerMonth * avgRent * (commissionPct / 100));
+  const affiliateBonus = relocationAttachCount * 350;
+  const netMonthlyEarnings = monthlyBrokerage + affiliateBonus;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <div style={{ background: 'linear-gradient(135deg, #7c3aed, #5b21b6)', borderRadius: 20, padding: '28px', color: 'white' }}>
-        <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 1, fontWeight: 600 }}>Broker Dashboard</div>
-        <h2 style={{ fontFamily: 'var(--font-h)', fontSize: 26, fontWeight: 800 }}>Broker Control Center</h2>
-        <p style={{ fontSize: 13, opacity: 0.75, marginTop: 4 }}>Manage your portfolio, track commissions, and leads.</p>
+      <div style={{ background: 'linear-gradient(135deg, #7c3aed, #4c1d95)', borderRadius: 20, padding: '28px', color: 'white' }}>
+        <div style={{ fontSize: 12, opacity: 0.75, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 1, fontWeight: 600 }}>Broker & Unit Economics Portal</div>
+        <h2 style={{ fontFamily: 'var(--font-h)', fontSize: 26, fontWeight: 800 }}>Commission & Lead Pipeline Center</h2>
+        <p style={{ fontSize: 13, opacity: 0.8, marginTop: 4 }}>Manage active inventory across {cities.length || 25} cities, model monthly payouts, and track live affiliate revenue.</p>
       </div>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border-col)', borderRadius: 16, padding: 24, boxShadow: 'var(--card-shadow)', textAlign: 'center' }}>
-        <div style={{ fontSize: 40, marginBottom: 12 }}>🏘️</div>
-        <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>You manage {listings.length} properties</div>
-        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Broker features — portfolio management, commission tracker and lead CRM — coming soon.</div>
+
+      {/* Live DB Telemetry Row */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+        {[
+          { label: 'Marketplace Inventory', value: unitEcon?.totalProperties ?? listings.length },
+          { label: 'Escrow Held Volume', value: `₹${(unitEcon?.escrowVolumeInr || 0).toLocaleString('en-IN')}` },
+          { label: 'Affiliate Commissions', value: `₹${(unitEcon?.affiliateRevenueInr || 0).toLocaleString('en-IN')}` },
+          { label: 'Net Platform Revenue', value: `₹${(unitEcon?.netPlatformRevenueInr || 0).toLocaleString('en-IN')}` }
+        ].map(m => (
+          <div key={m.label} style={{ background: 'var(--surface)', border: '1px solid var(--border-col)', borderRadius: 14, padding: '16px 18px', boxShadow: 'var(--card-shadow)' }}>
+            <div style={{ fontFamily: 'var(--font-h)', fontSize: 22, fontWeight: 800, color: 'var(--text-primary)' }}>{m.value}</div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, marginTop: 2 }}>{m.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Interactive Broker Commission Calculator */}
+      <div style={{ background: 'var(--surface)', border: '1px solid var(--border-col)', borderRadius: 16, padding: 24, boxShadow: 'var(--card-shadow)' }} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <h3 style={{ fontFamily: 'var(--font-h)', fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <TrendingUp size={16} color="#7c3aed" /> Monthly Partner Payout Estimator
+          </h3>
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, color: 'var(--text-sec)' }}>
+              <span>Monthly Bed/Room Closures</span><strong>{dealsPerMonth} deals</strong>
+            </div>
+            <input type="range" min={1} max={40} value={dealsPerMonth} onChange={e => setDealsPerMonth(Number(e.target.value))} style={{ width: '100%' }} />
+          </div>
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, color: 'var(--text-sec)' }}>
+              <span>Average Monthly Rent</span><strong>₹{avgRent.toLocaleString('en-IN')}</strong>
+            </div>
+            <input type="range" min={4500} max={28000} step={500} value={avgRent} onChange={e => setAvgRent(Number(e.target.value))} style={{ width: '100%' }} />
+          </div>
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, color: 'var(--text-sec)' }}>
+              <span>Placement Commission (% of 1st mo rent)</span><strong>{commissionPct}%</strong>
+            </div>
+            <input type="range" min={20} max={100} step={5} value={commissionPct} onChange={e => setCommissionPct(Number(e.target.value))} style={{ width: '100%' }} />
+          </div>
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, color: 'var(--text-sec)' }}>
+              <span>Relocation Add-on Referrals (WiFi/Tiffin/Movers)</span><strong>{relocationAttachCount} leads</strong>
+            </div>
+            <input type="range" min={0} max={30} value={relocationAttachCount} onChange={e => setRelocationAttachCount(Number(e.target.value))} style={{ width: '100%' }} />
+          </div>
+        </div>
+
+        <div style={{ background: 'var(--surface-2)', border: '1px solid var(--border-col)', borderRadius: 14, padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Projected Monthly Partner Revenue</div>
+            <div style={{ fontFamily: 'var(--font-h)', fontSize: 34, fontWeight: 900, color: '#7c3aed', margin: '8px 0 14px' }}>
+              ₹{netMonthlyEarnings.toLocaleString('en-IN')}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-sec)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>Rental Placement Payout:</span><strong>₹{monthlyBrokerage.toLocaleString('en-IN')}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>Relocation Affiliate Bonus (₹350/lead):</span><strong>₹{affiliateBonus.toLocaleString('en-IN')}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border-col)', paddingTop: 6 }}>
+                <span>Annualized Run-Rate:</span><strong>₹{(netMonthlyEarnings * 12).toLocaleString('en-IN')}</strong>
+              </div>
+            </div>
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 12 }}>
+            Live verified leads sync automatically when tenants confirm visits or ₹499 escrow holds.
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -477,29 +732,37 @@ const BrokerDashboard = () => {
 // ─── Admin Dashboard ────────────────────────────────────
 const AdminDashboard = () => {
   const { listings, verifyListing } = useApp();
+  const [unitEcon, setUnitEcon] = useState(null);
+
+  useEffect(() => {
+    if (!getAuthToken()) return;
+    fetchUnitEconomicsApi().then(r => r?.data && setUnitEcon(r.data)).catch(() => {});
+  }, []);
+
   const pendingCount = listings.filter(l => (l.verificationStatus || '').toLowerCase().includes('pending')).length;
   const verifiedCount = listings.filter(l => (l.verificationStatus || '').toLowerCase().includes('verified')).length;
-  const flaggedCount = listings.filter(l => (l.verificationStatus || '').toLowerCase().includes('flagged')).length;
+  const flaggedCount = listings.filter(l => /flagged|rejected/.test((l.verificationStatus || '').toLowerCase())).length;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       <div style={{ background: 'linear-gradient(135deg, var(--scarlet), var(--scarlet-dark))', borderRadius: 20, padding: '28px', color: 'white' }}>
         <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 1, fontWeight: 600 }}>Admin Dashboard</div>
-        <h2 style={{ fontFamily: 'var(--font-h)', fontSize: 26, fontWeight: 800 }}>Platform Administration</h2>
-        <p style={{ fontSize: 13, opacity: 0.75, marginTop: 4 }}>Review listings, manage verifications, and monitor platform health.</p>
+        <h2 style={{ fontFamily: 'var(--font-h)', fontSize: 26, fontWeight: 800 }}>Platform Administration & Revenue</h2>
+        <p style={{ fontSize: 13, opacity: 0.75, marginTop: 4 }}>Persisted MongoDB listing verification queue and live platform unit economics.</p>
       </div>
 
-      {/* Admin Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+      {/* Admin Stats + Unit Economics */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
         {[
           { label: 'Pending Audit', value: pendingCount, icon: <Clock size={18} color="var(--amber-dark)" />, bg: 'var(--amber-light)' },
           { label: 'Verified Listings', value: verifiedCount, icon: <ShieldCheck size={18} color="var(--teal)" />, bg: 'var(--teal-light)' },
-          { label: 'Flagged / Review', value: flaggedCount, icon: <AlertCircle size={18} color="var(--scarlet)" />, bg: '#fff0f0' },
+          { label: 'Rejected / Flagged', value: flaggedCount, icon: <AlertCircle size={18} color="var(--scarlet)" />, bg: '#fff0f0' },
+          { label: 'Net Platform Rev', value: `₹${(unitEcon?.netPlatformRevenueInr || 0).toLocaleString('en-IN')}`, icon: <DollarSign size={18} color="#059669" />, bg: '#dcfce7' },
         ].map(s => (
           <div key={s.label} style={{ background: 'var(--surface)', border: '1px solid var(--border-col)', borderRadius: 14, padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: 'var(--card-shadow)' }}>
             <div style={{ width: 44, height: 44, background: s.bg, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{s.icon}</div>
             <div>
-              <div style={{ fontFamily: 'var(--font-h)', fontSize: 26, fontWeight: 800, color: 'var(--text-primary)' }}>{s.value}</div>
+              <div style={{ fontFamily: 'var(--font-h)', fontSize: 24, fontWeight: 800, color: 'var(--text-primary)' }}>{s.value}</div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>{s.label}</div>
             </div>
           </div>
@@ -507,10 +770,10 @@ const AdminDashboard = () => {
       </div>
 
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border-col)', borderRadius: 16, padding: 24, boxShadow: 'var(--card-shadow)' }}>
-        <h3 style={{ fontFamily: 'var(--font-h)', fontSize: 16, fontWeight: 700, marginBottom: 16, color: 'var(--text-primary)' }}>Listing Verification Queue</h3>
-        {listings.map(l => {
-          const isVerified = (l.verificationStatus || '').toLowerCase().includes('verified');
-          const isFlagged = (l.verificationStatus || '').toLowerCase().includes('flagged');
+        <h3 style={{ fontFamily: 'var(--font-h)', fontSize: 16, fontWeight: 700, marginBottom: 16, color: 'var(--text-primary)' }}>Listing Verification Queue ({listings.length})</h3>
+        {listings.slice(0, 40).map(l => {
+          const isVerified = (l.verificationStatus || '').toLowerCase() === 'verified';
+          const isFlagged = /flagged|rejected/.test((l.verificationStatus || '').toLowerCase());
 
           return (
             <div key={l.id} style={{ padding: '12px 14px', background: 'var(--surface-2)', borderRadius: 10, border: '1px solid var(--border-col)', marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -525,19 +788,19 @@ const AdminDashboard = () => {
                     background: isVerified ? 'var(--teal-light)' : isFlagged ? '#fee2e2' : 'var(--amber-light)',
                     color: isVerified ? 'var(--teal-dark)' : isFlagged ? '#b91c1c' : '#92400e'
                   }}>
-                    {l.verificationStatus || 'Pending Verification'}
+                    {l.verificationStatus || 'pending'}
                   </span>
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{l.locality} · ₹{l.rent?.toLocaleString()}/mo · {l.propertyType}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{l.locality}, {l.city} · ₹{l.rent?.toLocaleString()}/mo · {l.propertyType}</div>
               </div>
               <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-                <button onClick={() => verifyListing(l.id, 'Verified Owner')}
+                <button onClick={() => verifyListing(l.id, true)}
                   style={{ padding: '6px 14px', background: 'var(--teal)', color: 'white', border: 'none', borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
                   ✓ Verify
                 </button>
-                <button onClick={() => verifyListing(l.id, 'Flagged')}
+                <button onClick={() => verifyListing(l.id, false)}
                   style={{ padding: '6px 14px', background: 'var(--scarlet)', color: 'white', border: 'none', borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
-                  ✗ Flag
+                  ✗ Reject
                 </button>
               </div>
             </div>

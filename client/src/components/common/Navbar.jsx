@@ -5,9 +5,9 @@ import { MapPin, Heart, User, Truck, Home, Layers, ChevronDown, Sun, Moon, LogOu
 
 export const Navbar = () => {
   const {
-    selectedCity, setSelectedCity,
+    selectedCity, setSelectedCity, cities,
     wishlist, activeTab, setActiveTab,
-    setAuthModalOpen, currentUser, setCurrentUser, setCurrentRole,
+    setAuthModalOpen, currentUser, signOutUser,
     theme, toggleTheme
   } = useApp();
 
@@ -15,8 +15,7 @@ export const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleSignOut = () => {
-    setCurrentUser(null);
-    setCurrentRole('tenant');
+    signOutUser();
     setMobileMenuOpen(false);
   };
 
@@ -81,9 +80,12 @@ export const Navbar = () => {
           <div className="rn-city-select rn-desktop-only">
             <MapPin size={14} color="var(--teal)" />
             <select value={selectedCity} onChange={e => setSelectedCity(e.target.value)} id="city-selector">
-              <option value="Bhubaneswar">Bhubaneswar</option>
-              <option value="Cuttack" disabled>Cuttack (Soon)</option>
-              <option value="Bangalore" disabled>Bangalore (Soon)</option>
+              <option value="All">All India ({cities.reduce((sum, c) => sum + (c.count || 0), 0) || 'Pan-India'})</option>
+              {cities.map(c => (
+                <option key={c.city} value={c.city}>
+                  {c.city} ({c.count})
+                </option>
+              ))}
             </select>
             <ChevronDown size={12} />
           </div>
@@ -194,9 +196,10 @@ export const Navbar = () => {
                     onChange={e => setSelectedCity(e.target.value)}
                     style={{ width: '100%' }}
                   >
-                    <option value="Bhubaneswar">Bhubaneswar</option>
-                    <option value="Cuttack" disabled>Cuttack</option>
-                    <option value="Bangalore" disabled>Bangalore</option>
+                    <option value="All">All India</option>
+                    {cities.map(c => (
+                      <option key={c.city} value={c.city}>{c.city} ({c.count})</option>
+                    ))}
                   </select>
                 </div>
               </div>

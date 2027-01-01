@@ -44,6 +44,37 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  authProvider: {
+    type: String,
+    enum: ['local', 'google', 'otp'],
+    default: 'local'
+  },
+  otpCodeHash: {
+    type: String,
+    select: false
+  },
+  otpExpiresAt: {
+    type: Date,
+    select: false
+  },
+  otpAttempts: {
+    type: Number,
+    default: 0,
+    select: false
+  },
+  resetTokenHash: {
+    type: String,
+    select: false
+  },
+  resetTokenExpiresAt: {
+    type: Date,
+    select: false
+  },
+  resetAttempts: {
+    type: Number,
+    default: 0,
+    select: false
+  },
   isEmailVerified: {
     type: Boolean,
     default: false
@@ -87,6 +118,12 @@ const userSchema = new mongoose.Schema({
   toJSON: {
     transform(doc, ret) {
       delete ret.passwordHash;
+      delete ret.otpCodeHash;
+      delete ret.otpExpiresAt;
+      delete ret.otpAttempts;
+      delete ret.resetTokenHash;
+      delete ret.resetTokenExpiresAt;
+      delete ret.resetAttempts;
       delete ret.__v;
       return ret;
     }

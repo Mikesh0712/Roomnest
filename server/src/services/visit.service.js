@@ -2,8 +2,22 @@ import { Visit } from '../models/Visit.js';
 import { Property } from '../models/Property.js';
 import { ApiError } from '../utils/apiError.js';
 
+const assertNotPastDate = (dateStr) => {
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new ApiError(400, 'Invalid visit date format');
+  }
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  if (parsed < startOfToday) {
+    throw new ApiError(400, 'Visit date cannot be in the past');
+  }
+  return parsed;
+};
+
 export const createVisitRequest = async (visitData, tenantUser) => {
   const { propertyId, requestedDate, requestedTime, notes } = visitData;
+  const parsedDate = assertNotPastDate(requestedDate);
 
   const property = await Property.findById(propertyId);
   if (!property) {
@@ -15,7 +29,7 @@ export const createVisitRequest = async (visitData, tenantUser) => {
     property: property._id,
     owner: property.owner,
     broker: property.broker,
-    requestedDate: new Date(requestedDate),
+    requestedDate: parsedDate,
     requestedTime,
     notes: notes || ''
   });
@@ -67,7 +81,7 @@ export const updateVisitStatus = async (visitId, statusData, user) => {
   const { status, requestedDate, requestedTime, notes, cancellationReason } = statusData;
 
   visit.status = status;
-  if (requestedDate) visit.requestedDate = new Date(requestedDate);
+  if (requestedDate) visit.requestedDate = assertNotPastDate(requestedDate);
   if (requestedTime) visit.requestedTime = requestedTime;
   if (notes) visit.notes = notes;
   if (cancellationReason) visit.cancellationReason = cancellationReason;

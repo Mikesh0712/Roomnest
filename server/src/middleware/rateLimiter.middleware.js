@@ -13,10 +13,21 @@ export const authLimiter = rateLimit({
 
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 300, // max 300 requests per 15 minutes
+  max: 600, // supports high-concurrency browsing & multi-city filtering
   message: {
     success: false,
     message: 'Too many requests from this IP. Please try again later.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+export const writeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 60, // strict cap on mutations (property creation, visits, reviews, reports)
+  message: {
+    success: false,
+    message: 'Too many write requests from this IP. Please slow down.'
   },
   standardHeaders: true,
   legacyHeaders: false

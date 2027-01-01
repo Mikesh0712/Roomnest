@@ -8,6 +8,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node data/seed.js",
+    "seed:india": "node data/seedIndiaProperties.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --forceExit",
     "test:security": "node --experimental-vm-modules node_modules/jest/bin/jest.js tests/security.test.js --forceExit",
     "demo:theft": "node scripts/simulate-db-theft-demo.js",

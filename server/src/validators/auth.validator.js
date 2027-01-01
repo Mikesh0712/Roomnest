@@ -34,3 +34,50 @@ export const loginSchema = z.object({
     .min(1, 'Password is required')
     .max(72, 'Password must not exceed 72 characters')
 });
+
+export const otpRequestSchema = z.object({
+  identifier: z.string()
+    .trim()
+    .min(3, 'Valid email or 10-digit mobile number is required')
+    .max(100, 'Identifier must not exceed 100 characters')
+});
+
+export const otpVerifySchema = z.object({
+  identifier: z.string()
+    .trim()
+    .min(3, 'Valid email or mobile number is required')
+    .max(100, 'Identifier must not exceed 100 characters'),
+  code: z.string()
+    .trim()
+    .regex(/^\d{6}$/, 'Verification code must be a 6-digit number')
+});
+
+export const forgotPasswordSchema = z.object({
+  identifier: z.string()
+    .trim()
+    .min(3, 'Registered email or mobile number is required')
+    .max(100, 'Identifier must not exceed 100 characters')
+});
+
+export const resetPasswordSchema = z.object({
+  identifier: z.string()
+    .trim()
+    .min(3, 'Registered email or mobile number is required')
+    .max(100, 'Identifier must not exceed 100 characters'),
+  code: z.string()
+    .trim()
+    .regex(/^\d{6}$/, 'Reset code must be a 6-digit number'),
+  newPassword: z.string()
+    .min(6, 'New password must be at least 6 characters')
+    .max(72, 'Password must not exceed 72 characters')
+});
+
+export const googleLoginSchema = z.object({
+  idToken: z.string()
+    .trim()
+    .min(10, 'Invalid Google authentication token')
+    .max(4096, 'Token payload too large'),
+  role: z.enum(PUBLIC_REGISTRATION_ROLES, {
+    errorMap: () => ({ message: 'Invalid role. Administrative roles cannot be self-assigned.' })
+  }).default(ROLES.TENANT)
+});

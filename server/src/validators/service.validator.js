@@ -18,3 +18,16 @@ export const createServiceSchema = z.object({
   serviceArea: z.string().optional(),
   photos: z.array(z.string()).optional()
 });
+
+export const bookServiceSchema = z.object({
+  serviceId: z.string().trim().optional(),
+  customerName: z.string().trim().min(2, 'Your name is required').max(60),
+  customerPhone: z.string().trim().min(10, 'Valid 10-digit phone required').max(20),
+  serviceName: z.string().trim().min(2).max(120),
+  category: z.string().trim().min(2).max(40),
+  city: z.string().trim().min(2).max(60).default('India'),
+  locality: z.string().trim().max(100).optional(),
+  quotedAmountInr: z.coerce.number().min(0).max(200000).default(0),
+  preferredDate: z.string().trim().max(40).optional(),
+  notes: z.string().trim().max(400).optional()
+});

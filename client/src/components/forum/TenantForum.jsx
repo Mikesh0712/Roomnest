@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import {
@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 
 export const TenantForum = () => {
-  const { forumPosts, addForumPost, showToast } = useApp();
+  const { forumPosts, addForumPost, selectedCity, cities, showToast } = useApp();
   const { t } = useLanguage();
 
   const [localityFilter, setLocalityFilter] = useState('All');
@@ -34,9 +34,10 @@ export const TenantForum = () => {
   const [formData, setFormData] = useState({
     userName: '',
     role: '',
-    locality: 'Patia',
+    city: selectedCity && selectedCity !== 'All' ? selectedCity : 'Delhi',
+    locality: '',
     type: 'looking',
-    budget: 4500,
+    budget: 6500,
     sharingType: 'Double Sharing',
     genderPref: 'Boys Only',
     description: '',
@@ -45,7 +46,23 @@ export const TenantForum = () => {
     contactWhatsapp: ''
   });
 
-  const localities = ['All', 'Patia', 'Jagamara', 'Khandagiri', 'Dumduma', 'Chandrasekharpur', 'Saheed Nagar'];
+  useEffect(() => {
+    if (selectedCity && selectedCity !== 'All') {
+      setFormData(prev => ({ ...prev, city: selectedCity }));
+    }
+  }, [selectedCity]);
+
+  const localities = [
+    'All',
+    ...Array.from(
+      new Set(
+        forumPosts
+          .map(p => (p.locality || '').split(',').map(s => s.trim()))
+          .flat()
+          .filter(Boolean)
+      )
+    )
+  ];
 
   const filteredPosts = forumPosts.filter(post => {
     if (localityFilter !== 'All' && !post.locality.toLowerCase().includes(localityFilter.toLowerCase())) {
@@ -65,10 +82,10 @@ export const TenantForum = () => {
     return true;
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.userName || !formData.description || !formData.contactPhone) {
-      showToast('⚠️ Please fill in your name, contact phone and description.');
+    if (!formData.userName || !formData.description || !formData.contactPhone || !formData.locality) {
+      showToast('⚠️ Please fill in your name, city/locality, contact phone and description.');
       return;
     }
 
@@ -77,35 +94,43 @@ export const TenantForum = () => {
       .map(item => item.trim())
       .filter(Boolean);
 
-    addForumPost({
-      userName: formData.userName,
-      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(formData.userName)}`,
-      role: formData.role || 'Student / Working Professional',
-      locality: formData.locality,
+    const cityVal = formData.city || (selectedCity !== 'All' ? selectedCity : 'India');
+    const localityText = formData.locality.includes(cityVal)
+      ? formData.locality.trim()
+      : `${formData.locality.trim()}, ${cityVal}`;
+
+    const ok = await addForumPost({
+      userName: formData.userName.trim(),
+      role: formData.role.trim() || 'Student / Working Professional',
+      city: cityVal,
+      locality: localityText,
       type: formData.type,
       budget: Number(formData.budget),
       sharingType: formData.sharingType,
       genderPref: formData.genderPref,
-      description: formData.description,
+      description: formData.description.trim(),
       amenitiesWanted: amenitiesList.length > 0 ? amenitiesList : ['WiFi', 'Clean Washroom'],
-      contactPhone: formData.contactPhone,
-      contactWhatsapp: formData.contactWhatsapp || formData.contactPhone.replace(/[^0-9]/g, '')
+      contactPhone: formData.contactPhone.trim(),
+      contactWhatsapp: (formData.contactWhatsapp || formData.contactPhone).replace(/[^0-9]/g, '')
     });
 
-    setIsModalOpen(false);
-    setFormData({
-      userName: '',
-      role: '',
-      locality: 'Patia',
-      type: 'looking',
-      budget: 4500,
-      sharingType: 'Double Sharing',
-      genderPref: 'Boys Only',
-      description: '',
-      amenitiesInput: 'WiFi, RO Water, Mess',
-      contactPhone: '',
-      contactWhatsapp: ''
-    });
+    if (ok) {
+      setIsModalOpen(false);
+      setFormData({
+        userName: '',
+        role: '',
+        city: selectedCity && selectedCity !== 'All' ? selectedCity : 'Delhi',
+        locality: '',
+        type: 'looking',
+        budget: 6500,
+        sharingType: 'Double Sharing',
+        genderPref: 'Boys Only',
+        description: '',
+        amenitiesInput: 'WiFi, RO Water, Mess',
+        contactPhone: '',
+        contactWhatsapp: ''
+      });
+    }
   };
 
   return (
@@ -343,7 +368,7 @@ export const TenantForum = () => {
             <div className="space-y-1 mb-6">
               <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">{t('postModalTitle')}</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Your post will be immediately visible to students and bachelors in Bhubaneswar.
+                Your post will be immediately visible to students and working professionals in {formData.city || 'your city'}.
               </p>
             </div>
 
@@ -393,7 +418,7 @@ export const TenantForum = () => {
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Occupation / College</label>
                   <input
                     type="text"
-                    placeholder="e.g. KIIT 3rd Year / TCS Dev"
+                    placeholder="e.g. B.Tech Student / Software Engineer"
                     value={formData.role}
                     onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                     className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500 focus:bg-white dark:focus:bg-slate-850"
@@ -401,31 +426,42 @@ export const TenantForum = () => {
                 </div>
               </div>
 
-              {/* Locality & Budget */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* City, Locality & Budget */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Locality in Bhubaneswar</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">City *</label>
                   <select
-                    value={formData.locality}
-                    onChange={(e) => setFormData({ ...formData, locality: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500 focus:bg-white dark:focus:bg-slate-850"
+                    value={formData.city}
+                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500"
                   >
-                    {localities.filter(l => l !== 'All').map(loc => (
-                      <option key={loc} value={loc} className="dark:bg-slate-800">{loc}</option>
+                    {(cities.length > 0 ? cities.map(c => c.city) : ['Delhi', 'Bengaluru', 'Mumbai', 'Pune', 'Hyderabad', 'Bhubaneswar', 'Chennai', 'Kolkata']).map(c => (
+                      <option key={c} value={c} className="dark:bg-slate-800">{c}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Target Monthly Budget (₹)</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Locality / Area *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Patia, Koramangala, North Campus"
+                    value={formData.locality}
+                    onChange={(e) => setFormData({ ...formData, locality: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Monthly Budget (₹)</label>
                   <input
                     type="number"
                     required
                     step={250}
                     min={2000}
-                    max={25000}
+                    max={40000}
                     value={formData.budget}
                     onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500 focus:bg-white dark:focus:bg-slate-850"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500"
                   />
                 </div>
               </div>

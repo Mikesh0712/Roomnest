@@ -133,13 +133,34 @@ const propertySchema = new mongoose.Schema({
   verificationNotes: { type: String, default: '' },
 
   // Media references
-  photos: [{ type: String }], // Array of Cloudinary/media URLs
+  photos: [{ type: String }], // Array of verified property media URLs
   thumbnail: { type: String, default: '' },
   videoWalkthroughUrl: { type: String, default: '' },
   virtualTourUrl: { type: String, default: '' },
   mediaItems: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Media' }],
 
-  // Real Demand Indicators
+  // Public Directory & Direct Owner Contact Metadata
+  sourceType: {
+    type: String,
+    enum: ['verified_owner', 'verified_broker', 'public_directory'],
+    default: 'verified_owner',
+    index: true
+  },
+  publicWebsite: { type: String, default: '' },
+  ownerName: { type: String, default: '' },
+  contactPhone: { type: String, default: '' },
+  contactEmail: { type: String, default: '' },
+  nearbyHub: {
+    name: { type: String, default: '' },
+    category: { type: String, default: '' },
+    distance: { type: String, default: '' }
+  },
+  lockInPeriod: { type: String, default: '1 Month' },
+  electricityRate: { type: String, default: 'As per sub-meter' },
+
+  // Ratings & Real Demand Indicators
+  rating: { type: Number, default: 4.3, min: 0, max: 5 },
+  reviewCount: { type: Number, default: 0 },
   viewsCount: { type: Number, default: 0 },
   enquiryCount: { type: Number, default: 0 },
   wishlistCount: { type: Number, default: 0 },
@@ -150,10 +171,12 @@ const propertySchema = new mongoose.Schema({
   toObject: { virtuals: true }
 });
 
-// GeoJSON 2dsphere Index
+// GeoJSON 2dsphere Index & High-Concurrency Compound Indexes
 propertySchema.index({ location: '2dsphere' });
 propertySchema.index({ city: 1, locality: 1, propertyType: 1, monthlyRent: 1 });
+propertySchema.index({ city: 1, status: 1, monthlyRent: 1 });
 propertySchema.index({ status: 1, verificationStatus: 1 });
+propertySchema.index({ sourceType: 1, city: 1 });
 
 // Virtual to determine if availability needs confirmation (older than 30 days)
 propertySchema.virtual('availabilityNeedsConfirmation').get(function () {

@@ -28,8 +28,8 @@ export const FilterBar = ({ viewMode, setViewMode }) => {
   const setFilter = (key, val) => setFilters(prev => ({ ...prev, [key]: val }));
 
   const resetAll = () => setFilters({
-    searchQuery: '', hubType: 'college',
-    maxRent: 20000, tenantType: 'All', propertyType: 'All',
+    searchQuery: '', hubType: 'all', commuteHub: 'All',
+    maxRent: 35000, tenantType: 'All', propertyType: 'All',
     verifiedOnly: false, availableOnly: false
   });
 
@@ -80,40 +80,55 @@ export const FilterBar = ({ viewMode, setViewMode }) => {
           {TYPE_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
 
+        {/* Commute / Hub proximity chip */}
+        <select
+          value={filters.commuteHub || 'All'}
+          onChange={e => setFilter('commuteHub', e.target.value)}
+          className={`rn-filter-chip ${filters.commuteHub && filters.commuteHub !== 'All' ? 'active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          id="filter-commute"
+          aria-label="Filter by nearby commute hub"
+        >
+          <option value="All">Commute: All</option>
+          <option value="college">Near College / Campus</option>
+          <option value="metro">Near Metro / Station</option>
+          <option value="office">Near IT Park / Office</option>
+        </select>
+
         {/* Rent range */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
           <button
-            className={`rn-filter-chip ${filters.maxRent < 20000 ? 'active' : ''}`}
+            className={`rn-filter-chip ${filters.maxRent < 35000 ? 'active' : ''}`}
             style={{ gap: 8 }}
             onClick={() => setShowRentPopup(p => !p)}
             id="filter-rent-btn"
           >
             <SlidersHorizontal size={13} />
-            {t('budget')}: ₹{(filters.maxRent || 20000).toLocaleString()}
+            {t('budget')}: ₹{(filters.maxRent || 35000).toLocaleString()}
             <ChevronDown size={12} />
           </button>
 
           {showRentPopup && (
             <div style={{
               position:'absolute', top:'100%', left:0, marginTop:8,
-              background:'white', border:'1px solid var(--border)',
-              borderRadius:12, padding:'16px 20px', boxShadow:'0 8px 24px rgba(0,0,0,0.12)',
+              background:'var(--surface)', border:'1px solid var(--border-col)',
+              borderRadius:12, padding:'16px 20px', boxShadow:'0 8px 24px rgba(0,0,0,0.18)',
               zIndex:60, width:260
             }}>
               <div style={{display:'flex',justifyContent:'space-between',marginBottom:12}}>
-                <span style={{fontSize:13,fontWeight:600,color:'var(--navy)'}}>Max Budget</span>
-                <strong style={{fontSize:14,color:'var(--teal)'}}>₹{(filters.maxRent||20000).toLocaleString()}/mo</strong>
+                <span style={{fontSize:13,fontWeight:600,color:'var(--text-primary)'}}>Max Budget</span>
+                <strong style={{fontSize:14,color:'var(--teal)'}}>₹{(filters.maxRent||35000).toLocaleString()}/mo</strong>
               </div>
               <input
                 type="range"
                 className="rn-rent-slider"
-                min={3000} max={30000} step={500}
-                value={filters.maxRent || 20000}
+                min={3000} max={40000} step={500}
+                value={filters.maxRent || 35000}
                 onChange={e => setFilter('maxRent', Number(e.target.value))}
                 id="filter-rent-slider"
               />
-              <div style={{display:'flex',justifyContent:'space-between',marginTop:6,fontSize:11,color:'var(--slate-light)'}}>
-                <span>₹3,000</span><span>₹30,000</span>
+              <div style={{display:'flex',justifyContent:'space-between',marginTop:6,fontSize:11,color:'var(--text-muted)'}}>
+                <span>₹3,000</span><span>₹40,000</span>
               </div>
               <button
                 onClick={() => setShowRentPopup(false)}

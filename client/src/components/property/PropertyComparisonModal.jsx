@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { calculateSafetyScore } from '../../utils/safetyScore';
+import { PropertyMediaPlaceholder } from '../common/PropertyMediaPlaceholder';
 import {
   X,
   Scale,
@@ -75,7 +76,7 @@ export const PropertyComparisonModal = () => {
                 Compare Properties ({compareList.length}/3)
               </h2>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Side-by-side rent, deposits, safety score & amenity analysis in Bhubaneswar
+                Side-by-side rent, deposits, safety score & amenity analysis
               </p>
             </div>
           </div>
@@ -146,11 +147,20 @@ export const PropertyComparisonModal = () => {
                       <div>
                         {/* Image */}
                         <div className="w-full h-36 rounded-xl overflow-hidden mb-3 bg-slate-200">
-                          <img
-                            src={(item.images && item.images[0]) || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=500'}
-                            alt={item.title}
-                            className="w-full h-full object-cover"
-                          />
+                          {item.images && item.images[0] ? (
+                            <img
+                              src={item.images[0]}
+                              alt={item.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <PropertyMediaPlaceholder
+                              city={item.city}
+                              locality={item.locality}
+                              propertyType={item.propertyType}
+                              compact
+                            />
+                          )}
                         </div>
 
                         {/* Badges */}
@@ -182,7 +192,7 @@ export const PropertyComparisonModal = () => {
                           {item.title}
                         </h4>
                         <div className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
-                          📍 {item.locality || 'Bhubaneswar'} {item.distanceToHub ? `· ${item.distanceToHub}` : ''}
+                          📍 {item.locality || item.city || 'India'} {item.distanceToHub ? `· ${item.distanceToHub}` : ''}
                         </div>
 
                         {/* Price Display */}

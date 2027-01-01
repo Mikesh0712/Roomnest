@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { calculateSafetyScore } from '../../utils/safetyScore';
+import { PropertyMediaPlaceholder } from '../common/PropertyMediaPlaceholder';
 import {
   X,
   ShieldCheck,
@@ -162,7 +163,7 @@ export const ComparisonModal = () => {
                 {t('comparisonTitle')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Comparing {compareList.length} properties in Bhubaneswar with Area Ecosystem Radar
+                Comparing {compareList.length} properties with Area Ecosystem Radar
               </p>
             </div>
           </div>
@@ -206,11 +207,20 @@ export const ComparisonModal = () => {
                   </button>
 
                   <div className="aspect-[16/10] rounded-xl overflow-hidden mb-3 bg-slate-900">
-                    <img
-                      src={(item.images && item.images[0]) || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=600&q=80'}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
-                    />
+                    {item.images && item.images[0] ? (
+                      <img
+                        src={item.images[0]}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <PropertyMediaPlaceholder
+                        city={item.city}
+                        locality={item.locality}
+                        propertyType={item.propertyType}
+                        compact
+                      />
+                    )}
                   </div>
 
                   <div className="space-y-1.5">

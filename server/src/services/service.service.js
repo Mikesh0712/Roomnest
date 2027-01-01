@@ -1,11 +1,18 @@
 import { NearbyService } from '../models/NearbyService.js';
+import { ServiceBooking } from '../models/ServiceBooking.js';
 import { calculateHaversineDistance } from '../utils/distance.js';
+import { escapeRegex } from '../utils/sanitize.js';
 
 export const searchNearbyServices = async (latitude, longitude, radiusMeters = 3000, category, city) => {
   const query = {};
 
   if (category && category !== 'All') query.category = category;
-  if (city) query.city = new RegExp(`^${city}$`, 'i');
+  if (city && city !== 'All') {
+    query.$or = [
+      { city: new RegExp(`^${escapeRegex(city)}$`, 'i') },
+      { city: 'All' }
+    ];
+  }
 
   if (latitude && longitude) {
     const latNum = Number(latitude);
@@ -23,14 +30,13 @@ export const searchNearbyServices = async (latitude, longitude, radiusMeters = 3
     };
   }
 
-  const services = await NearbyService.find(query).exec();
+  const services = await NearbyService.find(query).sort({ verified: -1, rating: -1 }).lean().exec();
 
   if (latitude && longitude) {
     const latNum = Number(latitude);
     const lngNum = Number(longitude);
 
     return services.map(s => {
-      const sObj = s.toObject();
       const distanceMeters = calculateHaversineDistance(
         latNum,
         lngNum,
@@ -38,14 +44,15 @@ export const searchNearbyServices = async (latitude, longitude, radiusMeters = 3
         s.location.coordinates[0]
       );
       return {
-        ...sObj,
+        ...s,
+        id: String(s._id),
         distanceMeters,
         distanceText: distanceMeters < 1000 ? `${distanceMeters}m` : `${(distanceMeters / 1000).toFixed(1)}km`
       };
     });
   }
 
-  return services;
+  return services.map(s => ({ ...s, id: String(s._id) }));
 };
 
 export const createService = async (serviceData, user) => {
@@ -62,4 +69,34 @@ export const createService = async (serviceData, user) => {
   });
 
   return service;
+};
+
+export const bookRelocationService = async (bookingData, user) => {
+  const quoted = Number(bookingData.quotedAmountInr || 0);
+  // 12% partner referral/affiliate commission tracked for platform unit economics
+  const affiliateCommissionInr = Math.round(quoted * 0.12);
+
+  const booking = await ServiceBooking.create({
+    user: user?._id,
+    service: bookingData.serviceId || undefined,
+    customerName: bookingData.customerName,
+    customerPhone: bookingData.customerPhone,
+    serviceName: bookingData.serviceName,
+    category: bookingData.category,
+    city: bookingData.city || 'India',
+    locality: bookingData.locality || '',
+    quotedAmountInr: quoted,
+    affiliateCommissionInr,
+    preferredDate: bookingData.preferredDate || new Date(Date.now() + 86400000).toISOString().split('T')[0],
+    notes: bookingData.notes || '',
+    status: 'requested'
+  });
+
+  return booking;
+};
+
+export const getUserServiceBookings = async (user) => {
+  return await ServiceBooking.find({ user: user._id })
+    .sort({ createdAt: -1 })
+    .lean();
 };

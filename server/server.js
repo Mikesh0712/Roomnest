@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 import os from 'os';
+import mongoose from 'mongoose';
 import app from './src/app.js';
 import { connectDB } from './src/config/db.js';
 
@@ -22,7 +23,7 @@ function getLanIPs() {
 }
 
 // Start HTTP server immediately (essential for fast startup & offline Intranet demos)
-app.listen(PORT, HOST, () => {
+const server = app.listen(PORT, HOST, () => {
   const lanIPs = getLanIPs();
   console.log(`====================================================`);
   console.log(`🚀 RoomNest Hyperlocal API running on port ${PORT} (${HOST})`);
@@ -41,3 +42,21 @@ app.listen(PORT, HOST, () => {
 connectDB().catch((err) => {
   console.error('[Server Startup Error]:', err);
 });
+
+// Graceful Shutdown for High Availability (Zero dropped requests on deploy/restart)
+const gracefulShutdown = async (signal) => {
+  console.log(`\n[${signal}] Closing HTTP server and MongoDB pool gracefully...`);
+  server.close(async () => {
+    try {
+      await mongoose.connection.close();
+      console.log('[Shutdown] MongoDB pool closed cleanly.');
+      process.exit(0);
+    } catch {
+      process.exit(1);
+    }
+  });
+  setTimeout(() => process.exit(1), 8000).unref();
+};
+
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));

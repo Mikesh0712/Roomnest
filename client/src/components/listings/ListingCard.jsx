@@ -2,25 +2,13 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { calculateSafetyScore } from '../../utils/safetyScore';
+import { PropertyMediaPlaceholder } from '../common/PropertyMediaPlaceholder';
 import {
   Heart, MapPin, ShieldCheck, Star, Check, Calendar,
   Wifi, Clock, Utensils, ChevronLeft, ChevronRight,
   Building2, Users, BedDouble, Home, CheckSquare, Square,
   ShieldAlert, Shield
 } from 'lucide-react';
-
-const PLACEHOLDERS = [
-  'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1484154218962-a197022b5858?w=600&auto=format&fit=crop&q=80',
-];
-
-function pickImage(listing) {
-  if (listing.images && listing.images.length > 0) return listing.images;
-  const idx = (listing.id?.charCodeAt(listing.id.length - 1) || 0) % PLACEHOLDERS.length;
-  return [PLACEHOLDERS[idx], PLACEHOLDERS[(idx+1) % PLACEHOLDERS.length]];
-}
 
 export const ListingCard = ({ listing }) => {
   const {
@@ -35,7 +23,10 @@ export const ListingCard = ({ listing }) => {
 
   const { t } = useLanguage();
   const [imgIdx, setImgIdx] = useState(0);
-  const images = pickImage(listing);
+  const [failedImgs, setFailedImgs] = useState({});
+  const images = Array.isArray(listing.images) ? listing.images.filter(Boolean) : [];
+  const currentSrc = images[imgIdx];
+  const showPlaceholder = !currentSrc || Boolean(failedImgs[currentSrc]);
   const inWishlist = wishlist.some(w => w.id === listing.id);
   const isCompared = compareList.some(c => c.id === listing.id);
 
@@ -52,19 +43,30 @@ export const ListingCard = ({ listing }) => {
     <div className={`rn-card ${isCompared ? 'rn-card-compared' : ''}`} id={`listing-card-${listing.id}`}>
 
       {/* Image */}
-      <div className="rn-card-img" onClick={openDetail}>
-        <img
-          src={images[imgIdx]}
-          alt={listing.title}
-          onError={e => { e.target.src = PLACEHOLDERS[0]; }}
-        />
+      <div className="rn-card-img rn-curtain-frame rn-velocity-media" onClick={openDetail}>
+        {showPlaceholder ? (
+          <div className="rn-curtain-media" style={{ width: '100%', height: '100%' }}>
+            <PropertyMediaPlaceholder
+              city={listing.city}
+              locality={listing.locality}
+              propertyType={listing.propertyType}
+            />
+          </div>
+        ) : (
+          <img
+            src={currentSrc}
+            alt={listing.title}
+            className="rn-curtain-media"
+            onError={() => setFailedImgs(prev => ({ ...prev, [currentSrc]: true }))}
+          />
+        )}
 
         {/* Badges Overlay */}
         <div className="rn-card-badges">
-          {/* AI Safety Score Badge */}
+          {/* Trust & Safety Score Badge */}
           <span
             className={`rn-safety-badge rn-safety-${safety.level}`}
-            title={`AI Safety Assessment: ${safety.score}/100 - ${safety.label}`}
+            title={`Trust & Safety Score: ${safety.score}/100 - ${safety.label}`}
           >
             <span className="rn-safety-dot" />
             {safety.level === 'safe' ? '🟢' : safety.level === 'caution' ? '🟡' : '🔴'} {safety.score}/100 {t(safety.level)}
@@ -141,7 +143,7 @@ export const ListingCard = ({ listing }) => {
         {/* Hub tag */}
         {listing.nearbyHub && (
           <div className="rn-card-hub">
-            📍 {listing.nearbyHub.name} · {listing.nearbyHub.distance}
+            📍 {typeof listing.nearbyHub === 'string' ? listing.nearbyHub : `${listing.nearbyHub.name}${listing.nearbyHub.distance ? ` · ${listing.nearbyHub.distance}` : ''}`}
           </div>
         )}
 
@@ -149,7 +151,7 @@ export const ListingCard = ({ listing }) => {
 
         <div className="rn-card-location">
           <MapPin size={11} />
-          {listing.locality}, {listing.city || 'Bhubaneswar'}
+          {listing.locality}, {listing.city || 'India'}
         </div>
 
         {/* Amenities */}

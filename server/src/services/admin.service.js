@@ -4,6 +4,7 @@ import { Visit } from '../models/Visit.js';
 import { Report } from '../models/Report.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { ApiError } from '../utils/apiError.js';
+import { responseCache } from '../utils/cache.js';
 
 export const logAudit = async (actorId, action, entityType, entityId, oldValue = null, newValue = null, ipAddress = '') => {
   await AuditLog.create({
@@ -75,6 +76,8 @@ export const processPropertyVerification = async (propertyId, status, notes, adm
   }
 
   await property.save();
+  responseCache.delPrefix('properties:');
+  responseCache.delPrefix('cities:');
   await logAudit(adminUser._id, `PROPERTY_VERIFICATION_${status.toUpperCase()}`, 'Property', property._id, { verificationStatus: oldStatus }, { verificationStatus: status });
   return property;
 };
@@ -106,8 +109,8 @@ export const getAdminStats = async () => {
     availableProperties,
     totalVisits,
     pendingReports,
-    activeCity: 'Bhubaneswar (Phase 1) & Bangalore (Phase 2)',
-    topHub: 'KIIT University Campus'
+    activeCity: 'Pan-India (25 Cities)',
+    topHub: 'Pan-India University & Tech Corridors'
   };
 };
 

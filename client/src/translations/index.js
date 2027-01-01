@@ -6,28 +6,28 @@ export const translations = {
     navDashboard: "Dashboard",
     navCommunity: "Roommate Forum",
     navMap: "Map",
-    tagline: "Hyperlocal Rentals · Bhubaneswar",
+    tagline: "Pan-India Rentals · Verified PGs & Hostels",
     signIn: "Sign In",
     signOut: "Sign Out",
     welcome: "Welcome",
 
     // Hero
-    heroTitle: "Find Safe, Verified Rooms & PGs in Bhubaneswar",
-    heroSub: "Direct from verified owners. Zero fake listings with AI scam protection, instant visit bookings & live roommate matching.",
-    searchPlaceholder: "Search by locality, college (KIIT, ITER, SOA) or landmark...",
+    heroTitle: "Find Safe, Verified Rooms, Hostels & PGs Across India",
+    heroSub: "Direct from verified operators and public directories. Fraud protection, Trust & Safety Audits, instant visit bookings & roommate matching.",
+    searchPlaceholder: "Search by city, locality, college or tech hub...",
     searchBtn: "Search",
     popularSearches: "Popular:",
     allHubs: "All Hubs",
 
     // Perks
-    perk1Title: "100% Verified Listings",
-    perk1Sub: "Owner-verified, no fake posts",
-    perk2Title: "AI Scam & Safety Score",
-    perk2Sub: "Automatic fraud & trap detection",
+    perk1Title: "100% Audited Listings",
+    perk1Sub: "Verified sources & operator transparency",
+    perk2Title: "Trust & Safety Score",
+    perk2Sub: "Automated fraud & anomaly screening",
     perk3Title: "Roommate Finder Forum",
     perk3Sub: "Share rooms & split monthly bills",
-    perk4Title: "Hyperlocal Focus",
-    perk4Sub: "Near colleges & IT parks in BBSR",
+    perk4Title: "Pan-India Hubs",
+    perk4Sub: "Near universities & tech parks across 25+ cities",
 
     // Filters
     filterVerified: "Verified Only",
@@ -48,7 +48,7 @@ export const translations = {
     reset: "Reset",
     showing: "Showing",
     of: "of",
-    propertiesInBBSR: "properties in Bhubaneswar",
+    propertiesInBBSR: "verified properties",
 
     // Card
     verified: "Verified",
@@ -64,8 +64,8 @@ export const translations = {
     safe: "Safe",
     caution: "Caution",
     risky: "Risky",
-    aiSafetyAnalysis: "AI Scam & Safety Assessment",
-    safetyDescription: "Our AI scanner inspects verified ownership, rent anomalies, contact transparency and image authenticity.",
+    aiSafetyAnalysis: "Trust & Safety Audit",
+    safetyDescription: "Our Verification Engine inspects operator transparency, rent benchmarks, contact legitimacy and media authenticity.",
     scamWarning: "⚠️ High Scam Risk Detected! Exercise severe caution before paying any booking advance.",
 
     // Calculator
@@ -74,7 +74,7 @@ export const translations = {
 
     // Forum
     forumTitle: "Nearby Tenant & Roommate Forum",
-    forumSub: "Connect with students & working professionals looking to share PGs, flats, or split rental costs in Bhubaneswar.",
+    forumSub: "Connect with students & working professionals looking to share PGs, flats, or split rental costs across India.",
     postRequest: "+ Post a Roommate Request",
     allLocalities: "All Localities",
     lookingForRoom: "Looking for Room",
@@ -119,28 +119,28 @@ export const translations = {
     navDashboard: "डैशबोर्ड",
     navCommunity: "रूममेट फोरम",
     navMap: "नक्शा",
-    tagline: "हाइपरलोकल रेंटल्स · भुवनेश्वर",
+    tagline: "पैन-इंडिया रेंटल्स · सत्यापित PG और हॉस्टल",
     signIn: "लॉग इन करें",
     signOut: "साइन आउट",
     welcome: "नमस्ते",
 
     // Hero
-    heroTitle: "भुवनेश्वर में सुरक्षित और सत्यापित कमरे व PG खोजें",
-    heroSub: "सीधे सत्यापित मकान मालिकों से। AI फ्रॉड डिटेक्शन, सुरक्षित स्कोर और रूममेट शेयरिंग के साथ शून्य फ़र्ज़ी विज्ञापन।",
-    searchPlaceholder: "इलाका, कॉलेज (KIIT, ITER, SOA) या लैंडमार्क खोजें...",
+    heroTitle: "पूरे भारत में सुरक्षित और सत्यापित कमरे व PG खोजें",
+    heroSub: "सीधे सत्यापित ऑपरेटरों से। फ्रॉड डिटेक्शन, ट्रस्ट स्कोर और रूममेट शेयरिंग के साथ विश्वसनीय आवास।",
+    searchPlaceholder: "शहर, इलाका, कॉलेज या टेक पार्क खोजें...",
     searchBtn: "खोजें",
     popularSearches: "लोकप्रिय:",
     allHubs: "सभी केंद्र",
 
     // Perks
     perk1Title: "100% सत्यापित लिस्टिंग",
-    perk1Sub: "मालिक द्वारा सत्यापित, कोई फ़र्ज़ी पोस्ट नहीं",
-    perk2Title: "AI सुरक्षा स्कोर",
+    perk1Sub: "प्रमाणित स्रोत, कोई फ़र्ज़ी पोस्ट नहीं",
+    perk2Title: "ट्रस्ट एवं सुरक्षा स्कोर",
     perk2Sub: "धोखाधड़ी और फ़र्ज़ी विज्ञापनों से सुरक्षा",
     perk3Title: "रूममेट शेयरिंग फोरम",
     perk3Sub: "कमरा साझा करें और किराया बांटें",
-    perk4Title: "हाइपरलोकल केंद्रित",
-    perk4Sub: "भुवनेश्वर के कॉलेजों और IT पार्कों के पास",
+    perk4Title: "पैन-इंडिया नेटवर्क",
+    perk4Sub: "25+ शहरों के कॉलेजों और IT पार्कों के पास",
 
     // Filters
     filterVerified: "केवल सत्यापित",
@@ -161,7 +161,7 @@ export const translations = {
     reset: "रीसेट",
     showing: "दिखाया जा रहा है",
     of: "कुल",
-    propertiesInBBSR: "भुवनेश्वर में उपलब्ध आवास",
+    propertiesInBBSR: "उपलब्ध सत्यापित आवास",
 
     // Card
     verified: "सत्यापित",
@@ -177,8 +177,8 @@ export const translations = {
     safe: "सुरक्षित",
     caution: "सावधानी",
     risky: "जोखिम भरा",
-    aiSafetyAnalysis: "AI सुरक्षा एवं फ्रॉड जांच",
-    safetyDescription: "हमारा AI सिस्टम मालिक की पहचान, किराए की विसंगति और तस्वीरों की प्रामाणिकता की जांच करता है।",
+    aiSafetyAnalysis: "ट्रस्ट एवं सुरक्षा जांच",
+    safetyDescription: "हमारा वेरिफिकेशन इंजन ऑपरेटर की पहचान, किराए की विसंगति और तस्वीरों की प्रामाणिकता की जांच करता है।",
     scamWarning: "⚠️ उच्च जोखिम चेतावनी! टोकन या अग्रिम राशि देने से पहले व्यक्तिगत सत्यापन अवश्य करें।",
 
     // Calculator
@@ -187,7 +187,7 @@ export const translations = {
 
     // Forum
     forumTitle: "रूममेट और शेयरिंग फोरम",
-    forumSub: "भुवनेश्वर में पीजी, फ्लैट और कमरे का किराया साझा करने के लिए छात्रों और कामकाजी लोगों से जुड़ें।",
+    forumSub: "पूरे भारत में पीजी, फ्लैट और कमरे का किराया साझा करने के लिए छात्रों और कामकाजी लोगों से जुड़ें।",
     postRequest: "+ रूममेट की मांग पोस्ट करें",
     allLocalities: "सभी इलाके",
     lookingForRoom: "कमरे की तलाश है",
@@ -232,28 +232,28 @@ export const translations = {
     navDashboard: "ଡ୍ୟାସବୋର୍ଡ",
     navCommunity: "ରୁମମେଟ୍ ଫୋରମ୍",
     navMap: "ମାନଚିତ୍ର",
-    tagline: "ହାଇପରଲୋକାଲ୍ ରେଣ୍ଟାଲ୍ · ଭୁବନେଶ୍ୱର",
+    tagline: "ପ୍ୟାନ୍-ଇଣ୍ଡିଆ ରେଣ୍ଟାଲ୍ · ପ୍ରମାଣିତ PG ଓ ହଷ୍ଟେଲ୍",
     signIn: "ଲଗ୍ ଇନ୍ କରନ୍ତୁ",
     signOut: "ସାଇନ୍ ଆଉଟ୍",
     welcome: "ନମସ୍କାର",
 
     // Hero
-    heroTitle: "ଭୁବନେଶ୍ୱରରେ ସୁରକ୍ଷିତ ଏବଂ ପ୍ରମାଣିତ କୋଠରୀ ଓ PG ଖୋଜନ୍ତୁ",
-    heroSub: "ସିଧାସଳଖ ଯାଞ୍ଚ ହୋଇଥିବା ଘରମାଲିକଙ୍କ ଠାରୁ। AI ସୁରକ୍ଷା ସ୍କୋର, ଶୂନ୍ୟ ଠକାମି ଏବଂ ରୁମମେଟ୍ ଖୋଜିବା ସୁବିଧା ସହିତ।",
-    searchPlaceholder: "ଇଲାକା, କଲେଜ୍ (KIIT, ITER, SOA) ବା ସ୍ଥାନ ଖୋଜନ୍ତୁ...",
+    heroTitle: "ସମଗ୍ର ଭାରତରେ ସୁରକ୍ଷିତ ଏବଂ ପ୍ରମାଣିତ କୋଠରୀ ଓ PG ଖୋଜନ୍ତୁ",
+    heroSub: "ସିଧାସଳଖ ଯାଞ୍ଚ ହୋଇଥିବା ଅପରେଟରଙ୍କ ଠାରୁ। ଟ୍ରଷ୍ଟ ସ୍କୋର, ଶୂନ୍ୟ ଠକାମି ଏବଂ ରୁମମେଟ୍ ଖୋଜିବା ସୁବିଧା ସହିତ।",
+    searchPlaceholder: "ସହର, ଇଲାକା, କଲେଜ୍ ବା ଟେକ୍ ପାର୍କ ଖୋଜନ୍ତୁ...",
     searchBtn: "ଖୋଜନ୍ତୁ",
     popularSearches: "ଲୋକପ୍ରିୟ:",
     allHubs: "ସମସ୍ତ କେନ୍ଦ୍ର",
 
     // Perks
     perk1Title: "୧୦୦% ପ୍ରମାଣିତ ଘର",
-    perk1Sub: "ମାଲିକଙ୍କ ଦ୍ୱାରା ଯାଞ୍ଚ ହୋଇଥିବା",
-    perk2Title: "AI ସୁରକ୍ଷା ସ୍କୋର",
+    perk1Sub: "ପ୍ରମାଣିତ ଉତ୍ସରୁ ଯାଞ୍ଚ ହୋଇଥିବା",
+    perk2Title: "ଟ୍ରଷ୍ଟ ଓ ସୁରକ୍ଷା ସ୍କୋର",
     perk2Sub: "ଠକାମି ଏବଂ ନକଲି ପୋଷ୍ଟ ଚିହ୍ନଟ",
     perk3Title: "ରୁମମେଟ୍ ଫୋରମ୍",
     perk3Sub: "ରୁମ୍ ସେୟାର୍ କରି ଖର୍ଚ୍ଚ କମାନ୍ତୁ",
-    perk4Title: "ସ୍ଥାନୀୟ କେନ୍ଦ୍ରିତ",
-    perk4Sub: "ଭୁବନେଶ୍ୱରର କଲେଜ୍ ଓ IT ପାର୍କ ନିକଟରେ",
+    perk4Title: "ପ୍ୟାନ୍-ଇଣ୍ଡିଆ ନେଟୱାର୍କ",
+    perk4Sub: "୨୫+ ସହରର କଲେଜ୍ ଓ IT ପାର୍କ ନିକଟରେ",
 
     // Filters
     filterVerified: "କେବଳ ପ୍ରମାଣିତ",
@@ -274,7 +274,7 @@ export const translations = {
     reset: "ରିସେଟ୍",
     showing: "ଦେଖାଯାଉଛି",
     of: "ମଧ୍ୟରୁ",
-    propertiesInBBSR: "ଭୁବନେଶ୍ୱରରେ ଉପଲବ୍ଧ ପ୍ରପର୍ଟି",
+    propertiesInBBSR: "ଉପଲବ୍ଧ ପ୍ରମାଣିତ ପ୍ରପର୍ଟି",
 
     // Card
     verified: "ପ୍ରମାଣିତ",
@@ -290,8 +290,8 @@ export const translations = {
     safe: "ସୁରକ୍ଷିତ",
     caution: "ସାବଧାନ",
     risky: "ବିପଦପୂର୍ଣ୍ଣ",
-    aiSafetyAnalysis: "AI ସୁରକ୍ଷା ଓ ଠକାମି ଯାଞ୍ଚ",
-    safetyDescription: "ଆମର AI ସିଷ୍ଟମ୍ ଘରମାଲିକଙ୍କ ପରିଚୟ, ଭଡ଼ା ଅସଙ୍ଗତି ଓ ଫଟୋର ପ୍ରାମାଣିକତା ଯାଞ୍ଚ କରେ।",
+    aiSafetyAnalysis: "ଟ୍ରଷ୍ଟ ଓ ସୁରକ୍ଷା ଯାଞ୍ଚ",
+    safetyDescription: "ଆମର ଭେରିଫିକେସନ୍ ଇଞ୍ଜିନ୍ ଅପରେଟର ପରିଚୟ, ଭଡ଼ା ଅସଙ୍ଗତି ଓ ଫଟୋର ପ୍ରାମାଣିକତା ଯାଞ୍ଚ କରେ।",
     scamWarning: "⚠️ ଉଚ୍ଚ ଠକାମି ଆଶଙ୍କା! କୌଣସି ଅଗ୍ରୀମ ଟଙ୍କା ଦେବା ପୂର୍ବରୁ ସତର୍କ ରୁହନ୍ତୁ।",
 
     // Calculator
@@ -300,7 +300,7 @@ export const translations = {
 
     // Forum
     forumTitle: "ରୁମମେଟ୍ ଓ ସେୟାରିଂ ଫୋରମ୍",
-    forumSub: "ଭୁବନେଶ୍ୱରରେ PG ଏବଂ ଫ୍ଲାଟ୍ ସେୟାର୍ କରିବା ପାଇଁ ଛାତ୍ର ଏବଂ କର୍ମଚାରୀଙ୍କ ସହିତ ଯୋଗାଯୋଗ କରନ୍ତୁ।",
+    forumSub: "ସମଗ୍ର ଭାରତରେ PG ଏବଂ ଫ୍ଲାଟ୍ ସେୟାର୍ କରିବା ପାଇଁ ଛାତ୍ର ଏବଂ କର୍ମଚାରୀଙ୍କ ସହିତ ଯୋଗାଯୋଗ କରନ୍ତୁ।",
     postRequest: "+ ରୁମମେଟ୍ ଅନୁରୋଧ ପୋଷ୍ଟ କରନ୍ତୁ",
     allLocalities: "ସମସ୍ତ ଅଞ୍ଚଳ",
     lookingForRoom: "ରୁମ୍ ଆବଶ୍ୟକ ଅଛି",

@@ -60,7 +60,15 @@ export const AMENITIES = [
   'powerBackup',
   'waterPurifier',
   'furnished',
-  'semiFurnished'
+  'semiFurnished',
+  'cctv',
+  'housekeeping',
+  'meals',
+  'biometric',
+  'security',
+  'dining',
+  'locker',
+  'commonArea'
 ];
 
 export const PROPERTY_STATUS = {

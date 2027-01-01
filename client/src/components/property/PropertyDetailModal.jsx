@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { calculateSafetyScore } from '../../utils/safetyScore';
+import { PropertyMediaPlaceholder } from '../common/PropertyMediaPlaceholder';
+import { createPaymentOrderApi, verifyPaymentApi, getAuthToken } from '../../services/api';
 import { 
   X, 
   ArrowLeft,
@@ -29,7 +31,8 @@ import {
   AlertCircle,
   ShieldAlert,
   Shield,
-  Info
+  Info,
+  Share2
 } from 'lucide-react';
 
 export const PropertyDetailModal = () => {
@@ -40,16 +43,20 @@ export const PropertyDetailModal = () => {
     setSelectedProperty,
     propertyModalOpen,
     setPropertyModalOpen,
-    setBookingModalListing, 
-    wishlist, 
+    setBookingModalListing,
+    setAuthModalOpen,
+    currentUser,
+    wishlist,
     toggleWishlist,
-    showToast 
+    showToast
   } = useApp();
 
   const { t } = useLanguage();
 
   const modalScrollRef = useRef(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [failedImgs, setFailedImgs] = useState({});
+  const [escrowLoading, setEscrowLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'rules' | 'calculator' | 'checklist' | 'reviews'
   
   // Cost Calculator State
@@ -64,7 +71,7 @@ export const PropertyDetailModal = () => {
     { id: 2, text: "Inspect AC cooling & Geyser heating in bathroom", checked: true },
     { id: 3, text: "Test both original & duplicate sets of door keys", checked: false },
     { id: 4, text: "Check water purifier (RO) filter status", checked: false },
-    { id: 5, text: "Draft standard 11-month Odia Rental Agreement", checked: false }
+    { id: 5, text: "Draft standard 11-month Rental Agreement", checked: false }
   ]);
 
   const active = activeListing || selectedProperty;
@@ -74,18 +81,41 @@ export const PropertyDetailModal = () => {
     setActiveListing(null);
     setSelectedProperty(null);
     setPropertyModalOpen(false);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('property')) {
+        url.searchParams.delete('property');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {}
   };
 
-  // Auto scroll to top on modal open / active property change
+  // Sync shareable ?property=<id> URL while detail modal is open
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && active?.id) {
       setActiveImageIndex(0);
+      setFailedImgs({});
       setActiveTab('overview');
       if (modalScrollRef.current) {
         modalScrollRef.current.scrollTop = 0;
       }
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('property', active.id);
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      } catch {}
     }
   }, [active?.id, isOpen]);
+
+  const handleCopyShareLink = async () => {
+    const shareUrl = `${window.location.origin}/?property=${encodeURIComponent(active.id || active._id)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('Shareable room link copied! Send it to friends or parents.');
+    } catch {
+      showToast(`Share link: ${shareUrl}`);
+    }
+  };
 
   // Handle Escape Key to close modal
   useEffect(() => {
@@ -154,6 +184,24 @@ export const PropertyDetailModal = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              title="Copy shareable room link"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-white dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-teal-700 dark:text-teal-300 shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-bold transition-colors"
+            >
+              <Share2 className="w-4 h-4" />
+              <span className="hidden sm:inline">Share</span>
+            </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`Check out ${active.title} in ${active.locality}, ${active.city} (₹${active.rent}/mo) on RoomNest: ${window.location.origin}/?property=${active.id || active._id}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Share on WhatsApp"
+              className="p-2 rounded-full bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 shadow-sm border border-emerald-200 dark:border-emerald-800 transition-colors"
+            >
+              <MessageSquare className="w-4 h-4" />
+            </a>
             <button 
               onClick={() => toggleWishlist(active)}
               className="p-2 rounded-full bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 transition-colors"
@@ -179,11 +227,27 @@ export const PropertyDetailModal = () => {
             {/* Gallery Left (8 cols) */}
             <div className="lg:col-span-8 space-y-3">
               <div className="relative aspect-[16/9] rounded-2xl overflow-hidden bg-slate-900 shadow-inner border border-slate-200">
-                <img 
-                  src={(active.images && active.images[activeImageIndex]) || active.thumbnail || (active.images && active.images[0]) || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=80'} 
-                  alt={active.title}
-                  className="w-full h-full object-cover"
-                />
+                {(() => {
+                  const activeGallery = Array.isArray(active.images) ? active.images.filter(Boolean) : [];
+                  const heroSrc = activeGallery[activeImageIndex] || active.thumbnail || activeGallery[0] || '';
+                  if (!heroSrc || failedImgs[heroSrc]) {
+                    return (
+                      <PropertyMediaPlaceholder
+                        city={active.city}
+                        locality={active.locality}
+                        propertyType={active.propertyType}
+                      />
+                    );
+                  }
+                  return (
+                    <img
+                      src={heroSrc}
+                      alt={active.title}
+                      onError={() => setFailedImgs(prev => ({ ...prev, [heroSrc]: true }))}
+                      className="w-full h-full object-cover"
+                    />
+                  );
+                })()}
                 
                 {/* Virtual Tour Tag */}
                 {active.videoTourUrl && (
@@ -267,22 +331,80 @@ export const PropertyDetailModal = () => {
                   <Calendar className="w-4 h-4" />
                   {t('bookVisit')}
                 </button>
-                <a
-                  href={`https://wa.me/${active.ownerInfo?.whatsapp || '919853011223'}?text=Hi,%20I%20saw%20your%20property%20listing%20"${encodeURIComponent(active.title || '')}"%20on%20RoomNest.`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                <button
+                  type="button"
+                  disabled={escrowLoading}
+                  onClick={async () => {
+                    if (!currentUser || !getAuthToken()) {
+                      closeModal();
+                      setAuthModalOpen(true);
+                      showToast('Sign in to lock this room with ₹499 refundable escrow');
+                      return;
+                    }
+                    setEscrowLoading(true);
+                    try {
+                      const orderRes = await createPaymentOrderApi({
+                        kind: 'visit_escrow',
+                        propertyId: active.id || active._id,
+                        amountInr: 499
+                      });
+                      const { transaction, testCheckoutHint } = orderRes.data || {};
+                      if (transaction && testCheckoutHint) {
+                        await verifyPaymentApi({
+                          orderId: transaction.orderId,
+                          paymentId: testCheckoutHint.paymentId,
+                          signature: testCheckoutHint.signature
+                        });
+                        showToast('₹499 Refundable Escrow Hold Confirmed! Track & refund anytime in Dashboard.');
+                      } else {
+                        showToast('Razorpay Escrow Order Created. Complete checkout in payment gateway.');
+                      }
+                    } catch (err) {
+                      showToast(`⚠️ ${err.message}`);
+                    } finally {
+                      setEscrowLoading(false);
+                    }
+                  }}
+                  className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
                 >
-                  <MessageSquare className="w-4 h-4" />
-                  {t('whatsapp')}
-                </a>
+                  <ShieldCheck className="w-4 h-4 text-teal-400" />
+                  {escrowLoading ? 'Locking Escrow...' : 'Hold Room · ₹499 Refundable Escrow'}
+                </button>
+                {active.ownerInfo?.whatsapp ? (
+                  <a
+                    href={`https://wa.me/${active.ownerInfo.whatsapp}?text=Hi,%20I%20saw%20your%20property%20listing%20"${encodeURIComponent(active.title || '')}"%20on%20RoomNest.`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                    {t('whatsapp')}
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeModal();
+                      setBookingModalListing(active);
+                    }}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Phone className="w-4 h-4" />
+                    Request Priority Callback
+                  </button>
+                )}
+                {!active.ownerInfo?.whatsapp && (
+                  <p className="text-[11px] text-center text-slate-500 pt-0.5">
+                    RoomNest Concierge · Direct Owner Onboarding & Zero Brokerage
+                  </p>
+                )}
               </div>
 
             </div>
 
           </div>
 
-          {/* AI SCAM & SAFETY ASSESSMENT SECTION */}
+          {/* TRUST & SAFETY AUDIT SECTION */}
           <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-3xl border border-indigo-800/50 shadow-xl space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-indigo-900/60 pb-4">
               <div className="flex items-center gap-3">
@@ -468,7 +590,7 @@ export const PropertyDetailModal = () => {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold font-heading text-white">Interactive Monthly Cost Calculator</h3>
-                  <p className="text-xs text-slate-400">Estimate your actual total living cost in Bhubaneswar per month</p>
+                  <p className="text-xs text-slate-400">Estimate your actual total living cost in {active.city || 'your city'} per month</p>
                 </div>
               </div>
 

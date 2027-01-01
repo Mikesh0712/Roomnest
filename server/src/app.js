@@ -23,6 +23,9 @@ import reportRoutes from './routes/report.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import intranetAuditRoutes from './routes/intranetAudit.routes.js';
+import assistantRoutes from './routes/assistant.routes.js';
+import forumRoutes from './routes/forum.routes.js';
+import paymentRoutes from './routes/payment.routes.js';
 
 const app = express();
 
@@ -46,6 +49,7 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim())
   : [
       process.env.CLIENT_URL,
+      'https://roomnest.vercel.app',
       'http://localhost:5173',
       'http://localhost:3000',
       'http://127.0.0.1:5173'
@@ -133,14 +137,23 @@ app.get(['/', '/api'], (req, res) => {
   });
 });
 
-// Health check endpoint
+// Health check & runtime metrics endpoint
 app.get('/api/health', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   res.json({
     success: true,
     message: 'RoomNest Production REST API is healthy',
     timestamp: new Date().toISOString(),
-    version: '1.0.0'
+    uptimeSeconds: Math.round(process.uptime()),
+    version: '1.1.0'
   });
+});
+
+// Strict no-store confidentiality header on auth and admin APIs
+app.use(['/api/auth', '/api/admin'], (req, res, next) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.set('Pragma', 'no-cache');
+  next();
 });
 
 // API Routes Mount
@@ -157,6 +170,9 @@ app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/assistant', assistantRoutes);
+app.use('/api/forum', forumRoutes);
+app.use('/api/payments', paymentRoutes);
 
 // Intranet Security Audit Endpoints (ONLY mounted when ALLOW_INTRANET=true, never in cloud prod)
 if (process.env.ALLOW_INTRANET === 'true') {
