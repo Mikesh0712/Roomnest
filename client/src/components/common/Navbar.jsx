@@ -29,7 +29,7 @@ export const Navbar = () => {
       <div className="rn-navbar-inner">
 
         {/* Logo */}
-        <div className="rn-logo" onClick={() => handleNavClick('listings')} id="logo-btn">
+        <div className="rn-logo" onClick={() => handleNavClick('home')} id="logo-btn">
           <img src="/logo.png" alt="RoomNest Logo" className="rn-logo-img" />
           <div>
             <div className="rn-logo-text">Room<span>Nest</span></div>
@@ -39,9 +39,13 @@ export const Navbar = () => {
 
         {/* Desktop Nav Tabs */}
         <nav className="rn-nav-tabs">
+          <button className={`rn-nav-tab ${activeTab === 'home' ? 'active' : ''}`}
+            onClick={() => handleNavClick('home')} id="nav-home">
+            <Home size={14} /> Home
+          </button>
           <button className={`rn-nav-tab ${activeTab === 'listings' ? 'active' : ''}`}
             onClick={() => handleNavClick('listings')} id="nav-properties">
-            <Home size={14} /> {t('navProperties')}
+            <MapPin size={14} /> {t('navProperties')}
           </button>
           <button className={`rn-nav-tab ${activeTab === 'community' ? 'active' : ''}`}
             onClick={() => handleNavClick('community')} id="nav-community">
@@ -146,10 +150,16 @@ export const Navbar = () => {
               <div className="rn-mobile-drawer-label">Navigation</div>
               <div className="rn-mobile-drawer-links">
                 <button
+                  className={`rn-mobile-drawer-link ${activeTab === 'home' ? 'active' : ''}`}
+                  onClick={() => handleNavClick('home')}
+                >
+                  <Home size={16} /> Home
+                </button>
+                <button
                   className={`rn-mobile-drawer-link ${activeTab === 'listings' ? 'active' : ''}`}
                   onClick={() => handleNavClick('listings')}
                 >
-                  <Home size={16} /> {t('navProperties')}
+                  <MapPin size={16} /> {t('navProperties')}
                 </button>
                 <button
                   className={`rn-mobile-drawer-link ${activeTab === 'community' ? 'active' : ''}`}

@@ -44,16 +44,30 @@ app.use(helmet({
   }
 }));
 
-// Configurable CORS origins for production and local development
-const allowedOrigins = process.env.ALLOWED_ORIGINS 
-  ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim())
-  : [
-      process.env.CLIENT_URL,
-      'https://roomnest.vercel.app',
-      'http://localhost:5173',
-      'http://localhost:3000',
-      'http://127.0.0.1:5173'
-    ].filter(Boolean);
+// Configurable CORS origins for production, Vercel previews, and local development
+const normalizeOrigin = (val = '') => String(val).trim().replace(/\/+$/, '');
+const defaultAllowedOrigins = [
+  process.env.CLIENT_URL,
+  'https://roomnest.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://127.0.0.1:5173'
+].filter(Boolean).map(normalizeOrigin);
+
+const envAllowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map(normalizeOrigin).filter(Boolean)
+  : [];
+
+const allowedOrigins = Array.from(new Set([...defaultAllowedOrigins, ...envAllowedOrigins]));
+
+const isRoomNestVercelOrigin = (origin = '') => {
+  try {
+    const clean = normalizeOrigin(origin);
+    return /^https:\/\/roomnest(-[a-z0-9-]+)?\.vercel\.app$/i.test(clean);
+  } catch {
+    return false;
+  }
+};
 
 const isPrivateLanOrigin = (origin) => {
   try {
@@ -73,9 +87,17 @@ const isPrivateLanOrigin = (origin) => {
 
 app.use(cors({
   origin: (origin, callback) => {
-    const intranetAllowed = process.env.ALLOW_INTRANET === 'true' && isPrivateLanOrigin(origin);
-    // Allow non-browser requests, local file origin, intranet LAN (when enabled), or matched origins
-    if (!origin || origin === 'null' || intranetAllowed || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+    const cleanOrigin = normalizeOrigin(origin);
+    const intranetAllowed = process.env.ALLOW_INTRANET === 'true' && isPrivateLanOrigin(cleanOrigin);
+    // Allow non-browser requests, local file origin, RoomNest Vercel domains, intranet LAN (when enabled), or matched origins
+    if (
+      !origin ||
+      origin === 'null' ||
+      intranetAllowed ||
+      isRoomNestVercelOrigin(cleanOrigin) ||
+      allowedOrigins.includes(cleanOrigin) ||
+      allowedOrigins.includes('*')
+    ) {
       callback(null, true);
     } else {
       callback(new Error(`CORS blocked for origin: ${origin}`));

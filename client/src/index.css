@@ -984,6 +984,13 @@ html.lenis-active {
   will-change: letter-spacing, transform;
 }
 
+@media (max-width: 900px) {
+  .rn-landing-hero-grid {
+    grid-template-columns: 1fr !important;
+    gap: 28px !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .rn-velocity-media,

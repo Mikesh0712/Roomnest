@@ -4,6 +4,7 @@ import { useLanguage } from './context/LanguageContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
 import { HeroSearch } from './components/home/HeroSearch';
+import { LandingHome } from './components/home/LandingHome';
 import { FilterBar } from './components/listings/FilterBar';
 import { ListingCard } from './components/listings/ListingCard';
 import { InteractiveMap } from './components/listings/InteractiveMap';
@@ -184,6 +185,8 @@ const MainContent = () => {
       {/* Main Content */}
       <SmoothScrollStage activeTab={activeTab}>
       <main className="rn-main-mobile-pad" style={{ flex: 1 }}>
+
+        {activeTab === 'home' && <LandingHome />}
 
         {activeTab === 'listings' && (
           <>

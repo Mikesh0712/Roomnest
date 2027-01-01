@@ -130,7 +130,7 @@ export const SmoothScrollStage = ({ children, activeTab }) => {
       const prefersReduced =
         typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (prefersReduced || activeTab !== 'listings') return;
+      if (prefersReduced || (activeTab !== 'home' && activeTab !== 'listings')) return;
 
       // 1. Architectural Stacking: Hero compresses & darkens over CSS position:sticky (NO pin:true!)
       const heroEl = containerRef.current?.querySelector('.rn-stack-hero');
