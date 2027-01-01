@@ -930,30 +930,10 @@ html.lenis-active {
   width: 100%;
 }
 
-/* Subtle velocity skew & scale compression on image frames */
-.rn-velocity-media {
-  transform: skewY(var(--rn-vel-skew)) scaleY(var(--rn-vel-scale-y));
-  transform-origin: center center;
-  will-change: transform;
-  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Subtle velocity optical chromatic split on large display typography */
-.rn-velocity-type {
-  transform: skewY(calc(var(--rn-vel-skew) * 0.45));
-  text-shadow:
-    calc(var(--rn-chroma-x) * -1) 0 0 rgba(0, 168, 150, var(--rn-chroma-alpha)),
-    var(--rn-chroma-x) 0 0 rgba(220, 38, 38, calc(var(--rn-chroma-alpha) * 0.72));
-  will-change: transform, text-shadow;
-  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), text-shadow 0.16s ease-out;
-}
-
-/* Sharp architectural glass panes stacking over CSS-sticky Hero (zero DOM reparenting) */
+/* Lightweight GPU-friendly architectural scroll stacking */
 .rn-stack-hero {
-  position: sticky;
-  top: 68px;
+  position: relative;
   z-index: 1;
-  will-change: transform, filter;
 }
 
 .rn-stack-pane {
@@ -961,7 +941,7 @@ html.lenis-active {
   z-index: 4;
   background: var(--surface-2);
   border-top: 1px solid var(--border-col);
-  box-shadow: 0 -22px 58px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
   scroll-margin-top: 68px;
 }
 
@@ -970,20 +950,16 @@ html.lenis-active {
   z-index: 5;
   background: var(--surface-2);
   border-top: 1px solid var(--border-col);
-  box-shadow: 0 -18px 46px rgba(15, 23, 42, 0.08);
   padding: 56px 0 64px;
-  transform-origin: center top;
-  will-change: transform;
   scroll-margin-top: 68px;
 }
 
-.rn-curtain-frame {
-  overflow: hidden;
-  will-change: clip-path;
-}
-
+.rn-velocity-media,
+.rn-velocity-type,
+.rn-curtain-frame,
 .rn-kinetic-heading {
-  will-change: letter-spacing, transform;
+  transform: none;
+  text-shadow: none;
 }
 
 @media (max-width: 900px) {

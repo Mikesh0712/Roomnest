@@ -4,6 +4,7 @@ import { User } from '../models/User.js';
 import { ApiError } from '../utils/apiError.js';
 import { escapeRegex } from '../utils/sanitize.js';
 import { sendSuccess } from '../utils/apiResponse.js';
+import { responseCache } from '../utils/cache.js';
 
 const tryAttachUser = async (req) => {
   try {
@@ -22,6 +23,13 @@ const tryAttachUser = async (req) => {
 export const getForumPosts = async (req, res, next) => {
   try {
     const { city, locality, type, genderPref, search } = req.query;
+    const cacheKey = `forum:${JSON.stringify({ city: city || '', locality: locality || '', type: type || '', genderPref: genderPref || '', search: search || '' })}`;
+    const cached = responseCache.get(cacheKey);
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    if (cached) {
+      return sendSuccess(res, 200, 'Forum posts retrieved', cached, { total: cached.length, cached: true });
+    }
+
     const query = {};
 
     if (city && city !== 'All') {
@@ -59,6 +67,7 @@ export const getForumPosts = async (req, res, next) => {
       postedAt: p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'Recently'
     }));
 
+    responseCache.set(cacheKey, formatted, 30000);
     return sendSuccess(res, 200, 'Forum posts retrieved', formatted, { total: formatted.length });
   } catch (error) {
     next(error);
@@ -95,6 +104,7 @@ export const createForumPost = async (req, res, next) => {
       postedAt: 'Just now'
     };
 
+    responseCache.delPrefix('forum:');
     return sendSuccess(res, 201, 'Roommate post saved to MongoDB', formatted);
   } catch (error) {
     next(error);
@@ -115,6 +125,7 @@ export const deleteForumPost = async (req, res, next) => {
     }
 
     await post.deleteOne();
+    responseCache.delPrefix('forum:');
     return sendSuccess(res, 200, 'Forum post deleted');
   } catch (error) {
     next(error);

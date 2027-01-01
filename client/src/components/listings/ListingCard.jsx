@@ -43,20 +43,19 @@ export const ListingCard = ({ listing }) => {
     <div className={`rn-card ${isCompared ? 'rn-card-compared' : ''}`} id={`listing-card-${listing.id}`}>
 
       {/* Image */}
-      <div className="rn-card-img rn-curtain-frame rn-velocity-media" onClick={openDetail}>
+      <div className="rn-card-img" onClick={openDetail}>
         {showPlaceholder ? (
-          <div className="rn-curtain-media" style={{ width: '100%', height: '100%' }}>
-            <PropertyMediaPlaceholder
-              city={listing.city}
-              locality={listing.locality}
-              propertyType={listing.propertyType}
-            />
-          </div>
+          <PropertyMediaPlaceholder
+            city={listing.city}
+            locality={listing.locality}
+            propertyType={listing.propertyType}
+          />
         ) : (
           <img
             src={currentSrc}
             alt={listing.title}
-            className="rn-curtain-media"
+            loading="lazy"
+            decoding="async"
             onError={() => setFailedImgs(prev => ({ ...prev, [currentSrc]: true }))}
           />
         )}

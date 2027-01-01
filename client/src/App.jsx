@@ -51,6 +51,23 @@ const MainContent = () => {
 
   const { t } = useLanguage();
   const [viewMode, setViewMode] = useState('split');
+  const [visibleCount, setVisibleCount] = useState(24);
+
+  // Preload heavy secondary tab chunks on idle so switching to Forum / Relocation feels instant
+  useEffect(() => {
+    const preload = () => {
+      import('./components/forum/TenantForum');
+      import('./components/relocation/RelocationHub');
+      import('./components/dashboard/DashboardManager');
+    };
+    const timer = setTimeout(preload, 900);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Reset visible card window when city or filters change
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [selectedCity, filters.propertyType, filters.tenantType, filters.maxRent, filters.search, filters.searchQuery, filters.commuteHub, filters.verifiedOnly, filters.availableOnly]);
 
   const PERKS = [
     { icon: <Shield size={20} />, title: t('perk1Title'), sub: t('perk1Sub') },
@@ -238,9 +255,24 @@ const MainContent = () => {
               ) : viewMode === 'split' ? (
                 <div className="rn-listings-grid-split">
                   <div className="rn-listings-cards-col">
-                    {filteredListings.length > 0 ? filteredListings.map(item => (
-                      <ListingCard key={item.id} listing={item} />
-                    )) : (
+                    {filteredListings.length > 0 ? (
+                      <>
+                        {filteredListings.slice(0, visibleCount).map(item => (
+                          <ListingCard key={item.id} listing={item} />
+                        ))}
+                        {filteredListings.length > visibleCount && (
+                          <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: '12px 0 24px' }}>
+                            <button
+                              type="button"
+                              onClick={() => setVisibleCount(c => c + 24)}
+                              style={{ padding: '11px 24px', borderRadius: 12, border: '1px solid var(--border-col)', background: 'var(--surface)', color: 'var(--teal)', fontWeight: 700, fontSize: 13, cursor: 'pointer', boxShadow: 'var(--card-shadow)' }}
+                            >
+                              Show More Properties ({filteredListings.length - visibleCount} remaining)
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    ) : (
                       <div className="rn-empty" style={{ gridColumn: '1/-1' }}>
                         <div className="rn-empty-icon">🏠</div>
                         <div className="rn-empty-title">No matching properties found</div>
@@ -256,9 +288,24 @@ const MainContent = () => {
                 </div>
               ) : (
                 <div className="rn-listings-cards-col">
-                  {filteredListings.length > 0 ? filteredListings.map(item => (
-                    <ListingCard key={item.id} listing={item} />
-                  )) : (
+                  {filteredListings.length > 0 ? (
+                    <>
+                      {filteredListings.slice(0, visibleCount).map(item => (
+                        <ListingCard key={item.id} listing={item} />
+                      ))}
+                      {filteredListings.length > visibleCount && (
+                        <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: '12px 0 24px' }}>
+                          <button
+                            type="button"
+                            onClick={() => setVisibleCount(c => c + 24)}
+                            style={{ padding: '11px 24px', borderRadius: 12, border: '1px solid var(--border-col)', background: 'var(--surface)', color: 'var(--teal)', fontWeight: 700, fontSize: 13, cursor: 'pointer', boxShadow: 'var(--card-shadow)' }}
+                          >
+                            Show More Properties ({filteredListings.length - visibleCount} remaining)
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  ) : (
                     <div className="rn-empty" style={{ gridColumn: '1/-1' }}>
                       <div className="rn-empty-icon">🏠</div>
                       <div className="rn-empty-title">No matching properties found</div>

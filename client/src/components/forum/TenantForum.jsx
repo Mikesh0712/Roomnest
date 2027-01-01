@@ -20,6 +20,28 @@ import {
   UserCheck
 } from 'lucide-react';
 
+const AVATAR_COLORS = [
+  '#0d9488', // teal
+  '#2563eb', // blue
+  '#7c3aed', // violet
+  '#d97706', // amber
+  '#dc2626', // red
+  '#059669', // emerald
+  '#4f46e5', // indigo
+  '#db2777'  // pink
+];
+
+const getAvatarMeta = (name = '') => {
+  const clean = String(name || 'User').trim();
+  const hash = clean.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const bg = AVATAR_COLORS[hash % AVATAR_COLORS.length];
+  const parts = clean.split(/\s+/).filter(Boolean);
+  const initials = parts.length >= 2
+    ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+    : clean.slice(0, 2).toUpperCase();
+  return { bg, initials };
+};
+
 export const TenantForum = () => {
   const { forumPosts, addForumPost, selectedCity, cities, showToast } = useApp();
   const { t } = useLanguage();
@@ -241,11 +263,24 @@ export const TenantForum = () => {
               {/* Top Row: User + Type Badge */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={post.avatar}
-                    alt={post.userName}
-                    className="w-12 h-12 rounded-full object-cover border-2 border-indigo-100 dark:border-indigo-900 shadow-sm"
-                  />
+                  {post.avatar ? (
+                    <img
+                      src={post.avatar}
+                      alt={post.userName}
+                      className="w-12 h-12 rounded-full object-cover border-2 border-indigo-100 dark:border-indigo-900 shadow-sm shrink-0"
+                    />
+                  ) : (() => {
+                    const { bg, initials } = getAvatarMeta(post.userName);
+                    return (
+                      <div
+                        className="w-12 h-12 rounded-full flex items-center justify-center text-white font-extrabold text-sm shadow-sm shrink-0 select-none"
+                        style={{ background: bg }}
+                        aria-label={post.userName}
+                      >
+                        {initials}
+                      </div>
+                    );
+                  })()}
                   <div>
                     <div className="flex items-center gap-1.5">
                       <h3 className="font-bold text-slate-900 dark:text-white text-sm">{post.userName}</h3>
