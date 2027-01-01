@@ -9,14 +9,11 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 /**
  * SmoothScrollStage
- * Bespoke inertial scrolling (Lenis) + scroll-linked choreography (GSAP + ScrollTrigger):
- *  1. Scroll-velocity optical skewY, scale compression & subtle chromatic text split
- *  2. Cinema rack-focus edge blur + clip-path inset curtain reveals (scale 1.08 -> 1)
- *  3. Kinetic typography scrubbing (letter-spacing & horizontal offset tied to scroll)
- *  4. Pinned architectural section stacking (outgoing pane scales to 0.95 & darkens)
- * Automatically respects prefers-reduced-motion.
+ * React-safe inertial scrolling (Lenis) + scroll-linked choreography (GSAP + ScrollTrigger).
+ * NEVER uses DOM-reparenting `pin: true` (avoids React NotFoundError removeChild crashes on tab switches).
+ * Architectural stacking uses pure CSS `position: sticky` + GSAP scale/brightness scrubbing.
  */
-export const SmoothScrollStage = ({ children, refreshKey }) => {
+export const SmoothScrollStage = ({ children, activeTab }) => {
   const containerRef = useRef(null);
   const lenisRef = useRef(null);
   const {
@@ -39,7 +36,18 @@ export const SmoothScrollStage = ({ children, refreshKey }) => {
     else lenis.start();
   }, [anyModalOpen]);
 
-  // Initialize Lenis inertial scroll + velocity optical physics
+  // Reset scroll to top cleanly when switching top-level tabs
+  useEffect(() => {
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
+    const timer = setTimeout(() => ScrollTrigger.refresh(), 80);
+    return () => clearTimeout(timer);
+  }, [activeTab]);
+
+  // Initialize Lenis inertial scroll + velocity optical skew & chromatic split
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -47,6 +55,8 @@ export const SmoothScrollStage = ({ children, refreshKey }) => {
 
     if (prefersReduced) {
       document.documentElement.classList.remove('lenis-active');
+      document.documentElement.style.setProperty('--rn-vel-skew', '0deg');
+      document.documentElement.style.setProperty('--rn-vel-scale-y', '1');
       document.documentElement.style.setProperty('--rn-chroma-x', '0px');
       document.documentElement.style.setProperty('--rn-chroma-alpha', '0');
       return;
@@ -54,24 +64,23 @@ export const SmoothScrollStage = ({ children, refreshKey }) => {
 
     document.documentElement.classList.add('lenis-active');
     const lenis = new Lenis({
-      duration: 1.12,
+      duration: 1.05,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       wheelMultiplier: 0.95
     });
     lenisRef.current = lenis;
 
-    // Spring-damped velocity setter using GSAP quickTo (no React re-renders)
     let settleTimer = null;
     const skewTarget = { v: 0 };
 
     const applyVelocityVisuals = (rawVel) => {
-      const clamped = Math.max(-36, Math.min(36, rawVel));
-      const norm = clamped / 36;
-      const skewDeg = Number((norm * 2.2).toFixed(3));
-      const scaleY = Number((1 - Math.abs(norm) * 0.016).toFixed(4));
-      const chromaPx = Number((norm * 1.4).toFixed(2));
-      const chromaAlpha = Number((Math.min(1, Math.abs(norm) * 1.4) * 0.34).toFixed(3));
+      const clamped = Math.max(-32, Math.min(32, rawVel));
+      const norm = clamped / 32;
+      const skewDeg = Number((norm * 1.8).toFixed(3));
+      const scaleY = Number((1 - Math.abs(norm) * 0.012).toFixed(4));
+      const chromaPx = Number((norm * 1.2).toFixed(2));
+      const chromaAlpha = Number((Math.min(1, Math.abs(norm) * 1.3) * 0.28).toFixed(3));
 
       document.documentElement.style.setProperty('--rn-vel-skew', `${skewDeg}deg`);
       document.documentElement.style.setProperty('--rn-vel-scale-y', `${scaleY}`);
@@ -88,12 +97,12 @@ export const SmoothScrollStage = ({ children, refreshKey }) => {
       settleTimer = setTimeout(() => {
         gsap.to(skewTarget, {
           v: 0,
-          duration: 0.42,
+          duration: 0.36,
           ease: 'power3.out',
           onUpdate: () => applyVelocityVisuals(skewTarget.v),
           onComplete: () => applyVelocityVisuals(0)
         });
-      }, 65);
+      }, 60);
     };
 
     lenis.on('scroll', onLenisScroll);
@@ -115,41 +124,40 @@ export const SmoothScrollStage = ({ children, refreshKey }) => {
     };
   }, []);
 
-  // Scoped GSAP + ScrollTrigger choreography with automatic cleanup
+  // Scoped, non-reparenting GSAP ScrollTrigger animations (100% React unmount safe)
   useGSAP(
     () => {
       const prefersReduced =
         typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (prefersReduced) return;
+      if (prefersReduced || activeTab !== 'listings') return;
 
-      // 1. Pinned Architectural Stacking: Hero compresses & darkens as Discovery pane glides over it
+      // 1. Architectural Stacking: Hero compresses & darkens over CSS position:sticky (NO pin:true!)
       const heroEl = containerRef.current?.querySelector('.rn-stack-hero');
-      const heroInner = containerRef.current?.querySelector('.rn-hero-bg');
-      if (heroEl) {
+      const heroBg = containerRef.current?.querySelector('.rn-hero-bg');
+      const stackPane = containerRef.current?.querySelector('.rn-stack-pane');
+      if (heroEl && stackPane) {
         gsap.to(heroEl, {
-          scale: 0.95,
-          filter: 'brightness(0.84)',
+          scale: 0.955,
+          filter: 'brightness(0.86)',
           transformOrigin: 'center top',
           ease: 'none',
           scrollTrigger: {
-            trigger: heroEl,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: true,
-            pin: true,
-            pinSpacing: false
+            trigger: stackPane,
+            start: 'top bottom',
+            end: 'top 68px',
+            scrub: true
           }
         });
-        if (heroInner) {
-          gsap.to(heroInner, {
-            scale: 1.08,
-            yPercent: 8,
+        if (heroBg) {
+          gsap.to(heroBg, {
+            scale: 1.07,
+            yPercent: 6,
             ease: 'none',
             scrollTrigger: {
-              trigger: heroEl,
-              start: 'top top',
-              end: 'bottom top',
+              trigger: stackPane,
+              start: 'top bottom',
+              end: 'top 68px',
               scrub: true
             }
           });
@@ -161,82 +169,43 @@ export const SmoothScrollStage = ({ children, refreshKey }) => {
       headings.forEach((heading) => {
         gsap.fromTo(
           heading,
-          { letterSpacing: '0.045em', x: -16 },
+          { letterSpacing: '0.03em', x: -12 },
           {
-            letterSpacing: '-0.02em',
+            letterSpacing: '-0.015em',
             x: 0,
             ease: 'none',
+            immediateRender: false,
             scrollTrigger: {
               trigger: heading,
-              start: 'top 92%',
-              end: 'top 42%',
+              start: 'top 95%',
+              end: 'top 45%',
               scrub: 1
             }
           }
         );
       });
 
-      // 3. Cinema Curtain Reveals (clip-path inset + image settle 1.08 -> 1)
-      const curtains = gsap.utils.toArray('.rn-curtain-frame', containerRef.current);
-      curtains.forEach((frame, idx) => {
-        const media = frame.querySelector('img, .rn-curtain-media');
-        const delay = (idx % 3) * 0.04;
-        gsap.fromTo(
-          frame,
-          { clipPath: 'inset(10% 0% 100% 0%)' },
-          {
-            clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 0.85,
-            delay,
-            ease: 'power3.out',
-            clearProps: 'clipPath',
-            scrollTrigger: {
-              trigger: frame,
-              start: 'top 94%',
-              once: true
-            }
-          }
-        );
-        if (media) {
-          gsap.fromTo(
-            media,
-            { scale: 1.08 },
-            {
-              scale: 1,
-              duration: 1.05,
-              delay,
-              ease: 'power3.out',
-              clearProps: 'transform',
-              scrollTrigger: {
-                trigger: frame,
-                start: 'top 94%',
-                once: true
-              }
-            }
-          );
-        }
-      });
-
-      // 4. Subtle Rack-Focus Edge Blur on perk items & calculator pane
+      // 3. Subtle Rack-Focus Edge Blur on perks strip (never hides content)
       const rackItems = gsap.utils.toArray('.rn-rack-focus', containerRef.current);
       rackItems.forEach((item) => {
         gsap.fromTo(
           item,
-          { filter: 'blur(3px)' },
+          { filter: 'blur(2px)' },
           {
             filter: 'blur(0px)',
             ease: 'none',
+            immediateRender: false,
             scrollTrigger: {
               trigger: item,
               start: 'top 98%',
-              end: 'top 72%',
-              scrub: 0.6
+              end: 'top 76%',
+              scrub: 0.5
             }
           }
         );
       });
 
-      // 5. Physical Glass Pane settle on Cost Calculator band
+      // 4. Glass Pane settle on Cost Calculator band
       const calcPane = containerRef.current?.querySelector('.rn-calc-pane');
       if (calcPane) {
         gsap.fromTo(
@@ -245,19 +214,18 @@ export const SmoothScrollStage = ({ children, refreshKey }) => {
           {
             scale: 1,
             ease: 'none',
+            immediateRender: false,
             scrollTrigger: {
               trigger: calcPane,
               start: 'top 96%',
-              end: 'top 40%',
+              end: 'top 45%',
               scrub: 1
             }
           }
         );
       }
-
-      ScrollTrigger.refresh();
     },
-    { scope: containerRef, dependencies: [refreshKey] }
+    { scope: containerRef, dependencies: [activeTab], revertOnUpdate: true }
   );
 
   return (

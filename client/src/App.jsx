@@ -182,7 +182,7 @@ const MainContent = () => {
       <Navbar />
 
       {/* Main Content */}
-      <SmoothScrollStage refreshKey={`${activeTab}-${selectedCity}-${loadingListings}-${viewMode}-${filteredListings.length}`}>
+      <SmoothScrollStage activeTab={activeTab}>
       <main className="rn-main-mobile-pad" style={{ flex: 1 }}>
 
         {activeTab === 'listings' && (
