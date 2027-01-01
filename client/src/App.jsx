@@ -3,7 +3,6 @@ import { AppProvider, useApp } from './context/AppContext';
 import { useLanguage } from './context/LanguageContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
-import { HeroSearch } from './components/home/HeroSearch';
 import { LandingHome } from './components/home/LandingHome';
 import { FilterBar } from './components/listings/FilterBar';
 import { ListingCard } from './components/listings/ListingCard';
@@ -186,14 +185,12 @@ const MainContent = () => {
       <SmoothScrollStage activeTab={activeTab}>
       <main className="rn-main-mobile-pad" style={{ flex: 1 }}>
 
-        {activeTab === 'home' && <LandingHome />}
-
         {activeTab === 'listings' && (
           <>
-            <HeroSearch />
+            <LandingHome />
 
             {/* Stacking Glass Pane wrapping Perks + Filters + Listings */}
-            <div className="rn-stack-pane">
+            <div className="rn-stack-pane" id="properties-results">
             {/* Perks Strip */}
             <div className="rn-perks-strip">
               <div className="rn-perks-inner">
@@ -274,7 +271,7 @@ const MainContent = () => {
             </div>
 
             {/* Cost Calculator Section */}
-            <div className="rn-calc-pane">
+            <div className="rn-calc-pane" id="cost-calculator-section">
               <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 24px' }}>
                 <div style={{ marginBottom: 24 }}>
                   <div className="rn-section-label">💰 Financial Planning</div>

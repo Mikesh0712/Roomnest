@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   MapPin,
@@ -35,13 +35,25 @@ const FEATURED_HUBS = [
 ];
 
 export const LandingHome = ({ onExplore }) => {
-  const { cities, selectedCity, setSelectedCity, setFilters, setActiveTab } = useApp();
+  const { cities, selectedCity, setSelectedCity, filters, setFilters, setActiveTab } = useApp();
 
   const [cityChoice, setCityChoice] = useState(selectedCity || 'All');
-  const [rentalType, setRentalType] = useState('All');
-  const [tenantPref, setTenantPref] = useState('All');
-  const [maxBudget, setMaxBudget] = useState(25000);
-  const [keyword, setKeyword] = useState('');
+  const [rentalType, setRentalType] = useState(filters.propertyType || 'All');
+  const [tenantPref, setTenantPref] = useState(filters.tenantType || 'All');
+  const [maxBudget, setMaxBudget] = useState(filters.maxRent || 35000);
+  const [keyword, setKeyword] = useState(filters.search || '');
+
+  // Keep Hero Finder synced when Navbar city or filters change
+  useEffect(() => {
+    setCityChoice(selectedCity || 'All');
+  }, [selectedCity]);
+
+  useEffect(() => {
+    setRentalType(filters.propertyType || 'All');
+    setTenantPref(filters.tenantType || 'All');
+    setMaxBudget(filters.maxRent || 35000);
+    setKeyword(filters.search || filters.searchQuery || '');
+  }, [filters.propertyType, filters.tenantType, filters.maxRent, filters.search, filters.searchQuery]);
 
   const cityOptions = useMemo(() => {
     if (cities.length > 0) return cities.map(c => ({ city: c.city, count: c.count }));
@@ -52,6 +64,13 @@ export const LandingHome = ({ onExplore }) => {
     () => cities.reduce((sum, c) => sum + (c.count || 0), 0) || 145,
     [cities]
   );
+
+  const scrollToResults = () => {
+    const target = document.getElementById('properties-results');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   const handleShowProperties = (e) => {
     if (e) e.preventDefault();
@@ -65,11 +84,12 @@ export const LandingHome = ({ onExplore }) => {
       searchQuery: keyword.trim()
     }));
     if (onExplore) onExplore();
-    else setActiveTab('listings');
+    else scrollToResults();
   };
 
   const handleQuickCity = (cityName) => {
     setSelectedCity(cityName);
+    setCityChoice(cityName);
     setFilters(prev => ({
       ...prev,
       propertyType: 'All',
@@ -78,7 +98,8 @@ export const LandingHome = ({ onExplore }) => {
       search: '',
       searchQuery: ''
     }));
-    setActiveTab('listings');
+    if (onExplore) onExplore();
+    else scrollToResults();
   };
 
   return (
@@ -153,10 +174,10 @@ export const LandingHome = ({ onExplore }) => {
                     id="home-city-select"
                     style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-col)', background: 'var(--surface-2)', color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}
                   >
-                    <option value="All">All India ({cityOptions.length} Cities)</option>
+                    <option value="All">All India</option>
                     {cityOptions.map(c => (
                       <option key={c.city} value={c.city}>
-                        {c.city}{c.count ? ` (${c.count})` : ''}
+                        {c.city}
                       </option>
                     ))}
                   </select>
@@ -255,6 +276,7 @@ export const LandingHome = ({ onExplore }) => {
               </button>
             </form>
           </div>
+          {/* 3. City Exploration Hub Strip */}
         </div>
       </section>
 
@@ -308,7 +330,7 @@ export const LandingHome = ({ onExplore }) => {
       </section>
 
       {/* 3. Why RoomNest Beats Legacy PG Apps */}
-      <section className="rn-calc-pane" style={{ padding: '64px 24px' }}>
+      <section className="rn-calc-pane" style={{ padding: '56px 24px' }}>
         <div style={{ maxWidth: 1280, margin: '0 auto' }}>
           <div style={{ marginBottom: 28 }}>
             <div className="rn-section-label"><CheckCircle2 size={12} /> Built For Transparency</div>
@@ -325,14 +347,14 @@ export const LandingHome = ({ onExplore }) => {
                 title: 'True Monthly Cost Calculator',
                 desc: 'Combine rent, electricity units, tiffin meals, laundry, and fiber WiFi before you visit — zero surprise bills on move-in day.',
                 action: 'Open Calculator & Map',
-                onClick: () => setActiveTab('listings')
+                onClick: () => document.getElementById('cost-calculator-section')?.scrollIntoView({ behavior: 'smooth' })
               },
               {
                 icon: <Lock size={22} color="var(--teal)" />,
                 title: '₹499 Refundable Room Escrow',
                 desc: 'Lock a preferred bed safely with HMAC-verified escrow holds instead of transferring cash advances to unverified strangers.',
                 action: 'Browse Audited Stays',
-                onClick: () => setActiveTab('listings')
+                onClick: scrollToResults
               },
               {
                 icon: <Truck size={22} color="var(--teal)" />,

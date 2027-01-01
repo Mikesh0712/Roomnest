@@ -89,7 +89,7 @@ export const AppProvider = ({ children }) => {
   const [activeListing, setActiveListing] = useState(null);
   const [bookingModalListing, setBookingModalListing] = useState(null);
   const [hoveredListingId, setHoveredListingId] = useState(null);
-  const [activeTab, setActiveTab] = useState('home');
+  const [activeTab, setActiveTab] = useState('listings');
 
   // Comparison State
   const [compareList, setCompareList] = useState([]);

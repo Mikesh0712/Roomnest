@@ -962,6 +962,7 @@ html.lenis-active {
   background: var(--surface-2);
   border-top: 1px solid var(--border-col);
   box-shadow: 0 -22px 58px rgba(15, 23, 42, 0.16);
+  scroll-margin-top: 68px;
 }
 
 .rn-calc-pane {
@@ -973,6 +974,7 @@ html.lenis-active {
   padding: 56px 0 64px;
   transform-origin: center top;
   will-change: transform;
+  scroll-margin-top: 68px;
 }
 
 .rn-curtain-frame {

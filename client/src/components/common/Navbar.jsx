@@ -29,7 +29,7 @@ export const Navbar = () => {
       <div className="rn-navbar-inner">
 
         {/* Logo */}
-        <div className="rn-logo" onClick={() => handleNavClick('home')} id="logo-btn">
+        <div className="rn-logo" onClick={() => handleNavClick('listings')} id="logo-btn">
           <img src="/logo.png" alt="RoomNest Logo" className="rn-logo-img" />
           <div>
             <div className="rn-logo-text">Room<span>Nest</span></div>
@@ -39,13 +39,9 @@ export const Navbar = () => {
 
         {/* Desktop Nav Tabs */}
         <nav className="rn-nav-tabs">
-          <button className={`rn-nav-tab ${activeTab === 'home' ? 'active' : ''}`}
-            onClick={() => handleNavClick('home')} id="nav-home">
-            <Home size={14} /> Home
-          </button>
           <button className={`rn-nav-tab ${activeTab === 'listings' ? 'active' : ''}`}
             onClick={() => handleNavClick('listings')} id="nav-properties">
-            <MapPin size={14} /> {t('navProperties')}
+            <Home size={14} /> Home & Properties
           </button>
           <button className={`rn-nav-tab ${activeTab === 'community' ? 'active' : ''}`}
             onClick={() => handleNavClick('community')} id="nav-community">
@@ -84,10 +80,10 @@ export const Navbar = () => {
           <div className="rn-city-select rn-desktop-only">
             <MapPin size={14} color="var(--teal)" />
             <select value={selectedCity} onChange={e => setSelectedCity(e.target.value)} id="city-selector">
-              <option value="All">All India ({cities.reduce((sum, c) => sum + (c.count || 0), 0) || 'Pan-India'})</option>
+              <option value="All">All India</option>
               {cities.map(c => (
                 <option key={c.city} value={c.city}>
-                  {c.city} ({c.count})
+                  {c.city}
                 </option>
               ))}
             </select>
@@ -150,16 +146,10 @@ export const Navbar = () => {
               <div className="rn-mobile-drawer-label">Navigation</div>
               <div className="rn-mobile-drawer-links">
                 <button
-                  className={`rn-mobile-drawer-link ${activeTab === 'home' ? 'active' : ''}`}
-                  onClick={() => handleNavClick('home')}
-                >
-                  <Home size={16} /> Home
-                </button>
-                <button
                   className={`rn-mobile-drawer-link ${activeTab === 'listings' ? 'active' : ''}`}
                   onClick={() => handleNavClick('listings')}
                 >
-                  <MapPin size={16} /> {t('navProperties')}
+                  <Home size={16} /> Home & Properties
                 </button>
                 <button
                   className={`rn-mobile-drawer-link ${activeTab === 'community' ? 'active' : ''}`}
@@ -208,7 +198,7 @@ export const Navbar = () => {
                   >
                     <option value="All">All India</option>
                     {cities.map(c => (
-                      <option key={c.city} value={c.city}>{c.city} ({c.count})</option>
+                      <option key={c.city} value={c.city}>{c.city}</option>
                     ))}
                   </select>
                 </div>
