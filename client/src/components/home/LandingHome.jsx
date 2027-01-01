@@ -12,7 +12,8 @@ import {
   CheckCircle2,
   SlidersHorizontal,
   Compass,
-  Lock
+  Lock,
+  ChevronDown
 } from 'lucide-react';
 
 const FALLBACK_CITIES = [
@@ -168,54 +169,66 @@ export const LandingHome = ({ onExplore }) => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
                   <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-sec)', display: 'block', marginBottom: 5 }}>City</label>
-                  <select
-                    value={cityChoice}
-                    onChange={e => setCityChoice(e.target.value)}
-                    id="home-city-select"
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-col)', background: 'var(--surface-2)', color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}
-                  >
-                    <option value="All">All India</option>
-                    {cityOptions.map(c => (
-                      <option key={c.city} value={c.city}>
-                        {c.city}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="rn-select-wrap full">
+                    <select
+                      value={cityChoice}
+                      onChange={e => setCityChoice(e.target.value)}
+                      id="home-city-select"
+                      className="rn-custom-select"
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-col)', background: 'var(--surface-2)', color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, outline: 'none' }}
+                    >
+                      <option value="All">All India</option>
+                      {cityOptions.map(c => (
+                        <option key={c.city} value={c.city}>
+                          {c.city}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={14} className="rn-select-chevron" />
+                  </div>
                 </div>
 
                 <div>
                   <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-sec)', display: 'block', marginBottom: 5 }}>Rental Type</label>
-                  <select
-                    value={rentalType}
-                    onChange={e => setRentalType(e.target.value)}
-                    id="home-type-select"
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-col)', background: 'var(--surface-2)', color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}
-                  >
-                    <option value="All">All Types</option>
-                    <option value="PG">PG / Co-Living</option>
-                    <option value="Room">Private / Shared Room</option>
-                    <option value="Flat">Flat / Apartment</option>
-                    <option value="1BHK">1BHK</option>
-                    <option value="Studio">Studio</option>
-                  </select>
+                  <div className="rn-select-wrap full">
+                    <select
+                      value={rentalType}
+                      onChange={e => setRentalType(e.target.value)}
+                      id="home-type-select"
+                      className="rn-custom-select"
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-col)', background: 'var(--surface-2)', color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, outline: 'none' }}
+                    >
+                      <option value="All">All Types</option>
+                      <option value="PG">PG / Co-Living</option>
+                      <option value="Room">Private / Shared Room</option>
+                      <option value="Flat">Flat / Apartment</option>
+                      <option value="1BHK">1BHK</option>
+                      <option value="Studio">Studio</option>
+                    </select>
+                    <ChevronDown size={14} className="rn-select-chevron" />
+                  </div>
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
                   <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-sec)', display: 'block', marginBottom: 5 }}>Who Is Staying?</label>
-                  <select
-                    value={tenantPref}
-                    onChange={e => setTenantPref(e.target.value)}
-                    id="home-tenant-select"
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-col)', background: 'var(--surface-2)', color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}
-                  >
-                    <option value="All">Anyone</option>
-                    <option value="Boys">Boys / Bachelors</option>
-                    <option value="Girls">Girls / Women</option>
-                    <option value="Unisex">Unisex Co-Living</option>
-                    <option value="Family">Family</option>
-                  </select>
+                  <div className="rn-select-wrap full">
+                    <select
+                      value={tenantPref}
+                      onChange={e => setTenantPref(e.target.value)}
+                      id="home-tenant-select"
+                      className="rn-custom-select"
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-col)', background: 'var(--surface-2)', color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, outline: 'none' }}
+                    >
+                      <option value="All">Anyone</option>
+                      <option value="Boys">Boys / Bachelors</option>
+                      <option value="Girls">Girls / Women</option>
+                      <option value="Unisex">Unisex Co-Living</option>
+                      <option value="Family">Family</option>
+                    </select>
+                    <ChevronDown size={14} className="rn-select-chevron" />
+                  </div>
                 </div>
 
                 <div>

@@ -135,6 +135,31 @@ h1,h2,h3,h4,h5,h6 { font-family: var(--font-h); color: inherit; }
   padding-right: 4px;
 }
 
+.rn-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.rn-select-wrap.full {
+  display: flex;
+  width: 100%;
+}
+.rn-custom-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: 32px !important;
+  cursor: pointer;
+}
+.rn-select-chevron {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--text-sec);
+}
+
 /* Theme Button */
 .rn-theme-btn {
   width: 36px; height: 36px;

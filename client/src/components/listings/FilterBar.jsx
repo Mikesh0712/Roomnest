@@ -57,43 +57,47 @@ export const FilterBar = ({ viewMode, setViewMode }) => {
         </button>
 
         {/* Tenant type */}
-        <div style={{ position: 'relative' }}>
+        <div className="rn-select-wrap">
           <select
             value={filters.tenantType || 'All'}
             onChange={e => setFilter('tenantType', e.target.value)}
-            className="rn-filter-chip"
-            style={{ cursor: 'pointer', paddingRight: 28 }}
+            className="rn-filter-chip rn-custom-select"
             id="filter-tenant"
           >
             {TENANT_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
+          <ChevronDown size={13} className="rn-select-chevron" />
         </div>
 
         {/* Property type */}
-        <select
-          value={filters.propertyType || 'All'}
-          onChange={e => setFilter('propertyType', e.target.value)}
-          className="rn-filter-chip"
-          style={{ cursor: 'pointer' }}
-          id="filter-type"
-        >
-          {TYPE_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        <div className="rn-select-wrap">
+          <select
+            value={filters.propertyType || 'All'}
+            onChange={e => setFilter('propertyType', e.target.value)}
+            className="rn-filter-chip rn-custom-select"
+            id="filter-type"
+          >
+            {TYPE_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <ChevronDown size={13} className="rn-select-chevron" />
+        </div>
 
         {/* Commute / Hub proximity chip */}
-        <select
-          value={filters.commuteHub || 'All'}
-          onChange={e => setFilter('commuteHub', e.target.value)}
-          className={`rn-filter-chip ${filters.commuteHub && filters.commuteHub !== 'All' ? 'active' : ''}`}
-          style={{ cursor: 'pointer' }}
-          id="filter-commute"
-          aria-label="Filter by nearby commute hub"
-        >
-          <option value="All">Commute: All</option>
-          <option value="college">Near College / Campus</option>
-          <option value="metro">Near Metro / Station</option>
-          <option value="office">Near IT Park / Office</option>
-        </select>
+        <div className="rn-select-wrap">
+          <select
+            value={filters.commuteHub || 'All'}
+            onChange={e => setFilter('commuteHub', e.target.value)}
+            className={`rn-filter-chip rn-custom-select ${filters.commuteHub && filters.commuteHub !== 'All' ? 'active' : ''}`}
+            id="filter-commute"
+            aria-label="Filter by nearby commute hub"
+          >
+            <option value="All">Commute: All</option>
+            <option value="college">Near College / Campus</option>
+            <option value="metro">Near Metro / Station</option>
+            <option value="office">Near IT Park / Office</option>
+          </select>
+          <ChevronDown size={13} className="rn-select-chevron" />
+        </div>
 
         {/* Rent range */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
